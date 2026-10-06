@@ -10,6 +10,7 @@ const Login = () => {
     const navigate = useNavigate()
     const [email, setEmail] = useState('admin@gmail.com')
     const [senha, setSenha] = useState('admin')
+    const [perfil, setPerfil] = useState('')
     const [mensagem, setMensagem] = useState('')
     const [mostarSenha, setMostrarSenha] = useState(false)
     const [lembrar, setLembrar] = useState(false)
@@ -50,7 +51,8 @@ const Login = () => {
 
             const dadosLogin = {
                 email: email,
-                senha: senha
+                senha: senha,
+                perfil: perfil
             }
 
             const resposta = await fetch(`${enredecoServidor}/login`, {

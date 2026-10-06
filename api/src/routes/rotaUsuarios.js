@@ -23,7 +23,7 @@ router.get('/usuarios', autenticarToken, async (req, res) => {
     }
 })
 
-router.post('/usuarios', autenticarToken,async (req, res) => {
+router.post('/usuarios', autenticarToken, async (req, res) => {
     const { nome, email, senha, perfil } = req.body
 
     console.log(nome);
@@ -87,7 +87,7 @@ router.put('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
         //verificar se o usuario existe
         const verificarUsuario = await BD.query(`SELECT * FROM usuarios where id_usuario = $1 and ativo = true`, [id_usuario]);
         if (verificarUsuario.rows.length === 0) {
-            return res.status(404).json({ message: 'Usuario nâo encontrado'})
+            return res.status(404).json({ message: 'Usuario nâo encontrado' })
         }
         const saltRounds = 10;
         //gerando a hash da senha
@@ -100,7 +100,7 @@ router.put('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
         return res.status(200).json('usuario atualizado')
     } catch (error) {
         console.error('Erro ao atualizar usuarios', error.message)
-        return res.status(500).json({ error: 'Erro ao atualizar usuarios' + error.message})
+        return res.status(500).json({ error: 'Erro ao atualizar usuarios' + error.message })
     }
 })
 
@@ -108,9 +108,9 @@ router.delete('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
     const { id_usuario } = req.params
 
     const verificarUsuario = await BD.query(`SELECT * FROM usuarios where id_usuario = $1 and ativo = true`, [id_usuario]);
-        if (verificarUsuario.rows.length === 0) {
-            return res.status(404).json({ message: 'Usuario nâo encontrado'})
-        }
+    if (verificarUsuario.rows.length === 0) {
+        return res.status(404).json({ message: 'Usuario nâo encontrado' })
+    }
 
     try {
         //executa o comando de delete
@@ -132,7 +132,7 @@ router.post('/login', async (req, res) => {
     }
 
     try {
-        const comando = 'SELECT id_usuario, nome, email, senha FROM usuarios WHERE email = $1 and ativo = true';
+        const comando = 'SELECT id_usuario, nome, email, senha, perfil FROM usuarios WHERE email = $1 and ativo = true';
         const resultado = await BD.query(comando, [email]);
 
         if (resultado.rows.length === 0) {
@@ -147,7 +147,11 @@ router.post('/login', async (req, res) => {
 
         //gerando token para retornar e ser usado
         const token = jwt.sign(
-            { id_usuario: usuario.id_usuario, email: usuario.email },
+            {
+                id_usuario: usuario.id_usuario,
+                email: usuario.email,
+                perfil: usuario.perfil
+            },
             SECRET_KEY,
             //{expires: '15m'} //tempo para expirar o token
         )
@@ -159,13 +163,14 @@ router.post('/login', async (req, res) => {
             usuario: {
                 id: usuario.id_usuario,
                 nome: usuario.nome,
-                email: usuario.email
+                email: usuario.email,
+                perfil: usuario.perfil
             }
         });
 
     } catch (error) {
         console.error('erro no login', error.message);
-        return res.status(500).json({ message: "erro interno no servidor" + error.message});
+        return res.status(500).json({ message: "erro interno no servidor" + error.message });
     }
 });
 
