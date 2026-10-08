@@ -132,6 +132,7 @@ router.put('/eventos/:id_evento', autenticarToken, async (req, res) => {
         const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado, nome_recorrencia, frequencia_recorrencia, id_evento];
         await BD.query(comando, valores);
 
+        
         return res.status(200).json('evento foi atualizado!');
     } catch (error) {
         console.error('Erro ao atualizar evento', error.message);

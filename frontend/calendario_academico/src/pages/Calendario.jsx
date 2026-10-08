@@ -9,8 +9,8 @@ export default function Calendario() {
     const [diaSelecionado, setDiaSelecionado] = useState(null)
     const [horarioSelecionado, setHorarioSelecionado] = useState(null)
     const [mostrarFormulario, setMostrarFormulario] = useState(false)
-    
-
+    const [calendarioSelecionado, setCalendarioSelecionado] = useState(null)
+    const [eventoSelecionado, setEventoSelecionado] = useState(null)
 
     const horarios = [
         "08:00",
@@ -122,26 +122,25 @@ export default function Calendario() {
         return dataEvento >= segunda && dataEvento <= sexta
     }
 
+    async function atualizarEventos() {
+        const dadosEventos = await buscarEventos()
+        setEventos(dadosEventos)
+    }
+
     useEffect(() => {
 
         async function carregarDados() {
             setLoading(true);
 
             const dadosCalendarios = await buscarCalendarios()
-            const dadosEventos = await buscarEventos()
 
             setCalendario(dadosCalendarios)
-            setEventos(dadosEventos)
+            setCalendarioSelecionado(dadosCalendarios[0])
 
-            dadosEventos.forEach(evento => {
-                console.log(
-                    evento.titulo,
-                    "→ dia:",
-                    descobrirDia(evento.inicio)
-                )
-            })
+            await atualizarEventos()
 
             setLoading(false)
+
         }
         carregarDados()
     }, [])
@@ -149,8 +148,10 @@ export default function Calendario() {
 
     if (loading) {
         return (
-            <div className="justify-center text-center align-center gap-2">
-                <img src="https://cdn.pixabay.com/animation/2023/01/23/03/21/03-21-33-590_512.gif" alt="livro abrindo" className="m-auto" />
+            <div className="flex flex-col justify-center items-center w-full min-h-screen gap-2">
+                <img
+                    src="https://i.giphy.com/wq1I3ILdsvYJub8Rwx.webp" alt="livro abrindo"
+                />
                 <p className="select-none">Carregando...</p>
             </div>
         )
@@ -167,8 +168,8 @@ export default function Calendario() {
     })
 
     const sexta = datasSemana[4]
-    console.log("Dia selecionado:", diaSelecionado)
-    console.log("Horário selecionado:", horarioSelecionado)
+    // console.log("Dia selecionado:", diaSelecionado)
+    // console.log("Horário selecionado:", horarioSelecionado)
     return (
         <div className="w-full max-w-[1600px] mx-auto p-4 select-none">
 
@@ -229,7 +230,7 @@ export default function Calendario() {
                     {/* HORÁRIOS */}
                     <div className="relative">
 
-                        {horarios.map((horario) => (
+                        {horarios.map((horario, index) => (
                             <div
                                 key={horario}
                                 className="h-24 border-r border-b p-3 text-sm text-gray-500"
@@ -242,7 +243,7 @@ export default function Calendario() {
 
 
                     {/* DIAS */}
-                    {dias.map((dia) => (
+                    {dias.map((dia, index) => (
 
                         <div
                             key={dia.numero}
@@ -250,17 +251,21 @@ export default function Calendario() {
                         >
 
                             {/* LINHAS DOS HORÁRIOS */}
-                            {horarios.map((horario, index) => (
+                            {horarios.map((horario, indexHorario) => (
                                 <div
                                     key={horario}
                                     className="absolute left-0 right-0 border-b border-gray-200"
                                     style={{
-                                        top: `${index * 96}px`,
+                                        top: `${indexHorario * 96}px`,
                                         height: "96px"
                                     }}
                                     onClick={() => {
-                                        setDiaSelecionado(dia)
+                                        setDiaSelecionado({
+                                            ...dia,
+                                            data: datasSemana[index]
+                                        })
                                         setHorarioSelecionado(horario)
+                                        setEventoSelecionado(null)
                                         setMostrarFormulario(true)
                                     }}
                                 />
@@ -336,19 +341,34 @@ export default function Calendario() {
                                     return (
                                         <div
                                             key={evento.id_evento}
-                                            className="absolute rounded-lg bg-blue-100 border-l-4 border-blue-500 p-2 overflow-hidden"
+                                            className=" z-10 absolute rounded-lg bg-blue-100 border-l-4 border-blue-500 p-2 overflow-hidden"
                                             style={{
                                                 top: `${top}px`,
                                                 height: `${altura}px`,
                                                 width: `${largura}%`,
                                                 left: `${esquerda}%`
                                             }}
+                                            onClick={(e) => {
+                                                e.stopPropagation()
+
+                                                if (evento.bloqueado) {
+                                                    alert("Este evento está bloqueado e não pode ser alterado.")
+                                                    return
+                                                }
+                                                
+                                                setEventoSelecionado(evento)
+                                                setMostrarFormulario(true)
+                                            }}
                                         >
 
                                             <p className="font-semibold text-blue-900 text-sm leading-tight">
                                                 {evento.titulo}
                                             </p>
-
+                                            {evento.bloqueado && (
+                                                <span title="Evento bloqueado">
+                                                    🔒
+                                                </span>
+                                            )}
                                             <p className="text-xs text-blue-700 mt-1">
                                                 {inicio} - {fim}
                                             </p>
@@ -367,6 +387,9 @@ export default function Calendario() {
                 <FormularioEvento
                     dia={diaSelecionado}
                     horario={horarioSelecionado}
+                    calendario={calendarioSelecionado}
+                    atualizarEventos={atualizarEventos}
+                    evento={eventoSelecionado}
                     fechar={() => setMostrarFormulario(false)}
                 />
             )}

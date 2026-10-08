@@ -60,3 +60,71 @@ export async function buscarEventos() {
         return [];
     }
 }
+
+export async function atualizarEvento(idEvento, evento) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/eventos/${idEvento}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(evento)
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados: dados,
+            ok: resposta.ok
+        }
+
+    } catch (error) {
+        console.log("Erro ao atualizar evento:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function excluirEvento(idEvento) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/eventos/${idEvento}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados: dados,
+            ok: resposta.ok
+        }
+
+    } catch (error) {
+        console.log("Erro ao excluir evento:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
