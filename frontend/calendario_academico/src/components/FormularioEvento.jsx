@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react"
-import { enredecoServidor, obterToken, atualizarEvento } from "../Utils"
-
+import { enredecoServidor, obterToken, atualizarEvento, excluirEvento, buscarDisciplinas, buscarParticipantes } from "../Utils"
 
 
 export default function FormularioEvento({ dia, horario, calendario, atualizarEventos, evento, fechar }) {
@@ -16,8 +15,9 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     const [titulo, setTitulo] = useState("")
     const [tipo, setTipo] = useState("AULA")
     const [bloqueado, setBloqueado] = useState(false)
-
-    console.log('evento para editar:', evento);
+    const [disciplinaSelecionada, setDisciplinaSelecionada] = useState(null)
+    const [disciplinas, setDisciplinas] = useState([])
+    const [participantes, setParticipantes] = useState([])
 
 
     function calcularHoraFim(hora) {
@@ -47,6 +47,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
             inicio,
             fim,
             id_calendario: calendario.id_calendario,
+            id_disciplina: disciplinaSelecionada,
             bloqueado
         }
 
@@ -81,6 +82,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
             inicio: `${data} ${horaInicio}:00`,
             fim: `${data} ${horaFim}:00`,
             id_calendario: calendario.id_calendario,
+            id_disciplina: disciplinaSelecionada,
             bloqueado
         }
 
@@ -100,18 +102,108 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
         }
     }
 
+    async function deletarEvento() {
+
+        const confirmar = window.confirm(
+            "Tem certeza que deseja excluir este evento?"
+        )
+
+        if (!confirmar) {
+            return
+        }
+
+        const resposta = await excluirEvento(evento.id_evento)
+
+        console.log("STATUS EXCLUSÃO:", resposta.status)
+        console.log("RESPOSTA EXCLUSÃO:", resposta.dados)
+
+        if (resposta.ok) {
+            await atualizarEventos()
+            fechar()
+        } else {
+            alert(
+                resposta.dados?.message ||
+                resposta.dados?.error ||
+                "Erro ao excluir evento"
+            )
+        }
+    }
+
     useEffect(() => {
         if (evento) {
-            setTitulo(evento.titulo)
+            setTitulo(evento.titulo || "")
+            setTipo(evento.tipo || "AULA")
+            setBloqueado(evento.bloqueado || false)
+            setDisciplinaSelecionada(evento.id_disciplina || null)
+
+            if (evento.inicio) {
+                const [dataEvento, horaEvento] = evento.inicio.split(" ")
+
+                let dataFormatada = dataEvento
+
+                // Se vier como DD/MM/YYYY, converte para YYYY-MM-DD
+                if (dataEvento.includes("/")) {
+                    const [dia, mes, ano] = dataEvento.split("/")
+                    dataFormatada = `${ano}-${mes}-${dia}`
+                }
+
+                setData(dataFormatada)
+                setHoraInicio(horaEvento?.slice(0, 5) || "")
+            }
+
+            if (evento.fim) {
+                const [, horaEvento] = evento.fim.split(" ")
+                setHoraFim(horaEvento?.slice(0, 5) || "")
+            }
+
         } else {
             setTitulo("")
+            setTipo("AULA")
+            setBloqueado(false)
+
+            setData(
+                dia?.data
+                    ? dia.data.toISOString().split("T")[0]
+                    : ""
+            )
+
+            setHoraInicio(horario || "")
+            setHoraFim(calcularHoraFim(horario))
         }
-    }, [evento])
+    }, [evento, dia, horario])
+
+    useEffect(() => {
+        async function carregarDisciplinas() {
+            const dados = await buscarDisciplinas()
+            setDisciplinas(dados)
+        }
+
+        carregarDisciplinas()
+    }, [])
+
+    useEffect(() => {
+        async function carregarParticipantes() {
+            const dados = await buscarParticipantes()
+            console.log("participantes:", dados);
+            setParticipantes(dados)
+
+        }
+
+        carregarParticipantes()
+    }, [])
+
+    const participantesDoEvento = evento
+        ? participantes.filter(
+            participante => participante.id_evento === evento.id_evento
+        )
+        : []
+    console.log(participantesDoEvento);
+
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
 
-            <div className="bg-[#292a28] text-white w-full max-w-5xl rounded-xl shadow-2xl overflow-hidden">
+            <div className="bg-[#292a28] text-white w-full max-w-5xl max-h-[90vh] rounded-xl shadow-2xl overflow-hidden flex flex-col">
 
                 {/* CABEÇALHO */}
                 <div className="flex items-center justify-between bg-[#17182b] px-6 py-4">
@@ -145,7 +237,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
 
                 {/* CONTEÚDO */}
-                <div className="grid grid-cols-1 md:grid-cols-[1fr_280px]">
+                <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-[1fr_280px]">
 
                     {/* COLUNA ESQUERDA */}
                     <div className="p-6">
@@ -287,15 +379,22 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                             <div className="border border-gray-600 rounded-lg p-3">
 
-                                <div className="flex gap-2 mb-2">
+                                <div className="flex flex-wrap gap-2 mb-2">
 
-                                    <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">
-                                        ELE-2024-A ×
-                                    </span>
-
-                                    <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs">
-                                        Ana Ferreira ×
-                                    </span>
+                                    {participantesDoEvento.map((participante) => (
+                                        <span
+                                            key={participante.id_participante}
+                                            className="bg-gray-700 text-white text-sm px-3 py-1 rounded-full"
+                                        >
+                                            {participante.nome} <button
+                                                type="button"
+                                                onClick={() => console.log("Remover participante:", participante)}
+                                                className="text-gray-300 hover:text-red-400"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
 
                                 </div>
 
@@ -454,42 +553,41 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                         <div className="space-y-2">
 
-                            <button className="w-full text-left border border-red-500 rounded-lg p-3 bg-[#30302e]">
+                            {disciplinas.length === 0 ? (
 
-                                <p className="text-sm font-semibold">
-                                    🔵 Circuitos Elétricos
+                                <p className="text-xs text-gray-500">
+                                    Nenhuma disciplina encontrada.
                                 </p>
 
-                                <p className="text-xs text-gray-400">
-                                    62h / 100h · 38h restam
-                                </p>
+                            ) : (
 
-                            </button>
+                                disciplinas.map((disciplina) => (
 
-                            <button className="w-full text-left border border-gray-600 rounded-lg p-3 hover:bg-gray-700">
+                                    <button
+                                        key={disciplina.id_disciplina}
+                                        type="button"
+                                        onClick={() =>
+                                            setDisciplinaSelecionada(disciplina.id_disciplina)
+                                        }
+                                        className={`w-full text-left border rounded-lg p-3 ${disciplinaSelecionada === disciplina.id_disciplina
+                                            ? "border-red-500 bg-[#30302e]"
+                                            : "border-gray-600 hover:bg-gray-700"
+                                            }`}
+                                    >
 
-                                <p className="text-sm font-semibold">
-                                    🟢 Instalações Prediais
-                                </p>
+                                        <p className="text-sm font-semibold">
+                                            📘 {disciplina.nome}
+                                        </p>
 
-                                <p className="text-xs text-gray-400">
-                                    32h / 80h · 48h restam
-                                </p>
+                                        <p className="text-xs text-gray-400">
+                                            Carga horária: {disciplina.carga_horaria}h
+                                        </p>
 
-                            </button>
+                                    </button>
 
-                            <button className="w-full text-left border border-gray-600 rounded-lg p-3 hover:bg-gray-700">
+                                ))
 
-                                <p className="text-sm font-semibold">
-                                    🟠 Metrologia
-                                </p>
-
-                                <p className="text-xs text-gray-400">
-                                    54h / 60h · 6h restam
-                                </p>
-
-                            </button>
-
+                            )}
                         </div>
 
 
@@ -527,6 +625,16 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                     </p>
 
                     <div className="flex gap-2">
+
+                        {evento !== null && (
+                            <button
+                                type="button"
+                                onClick={deletarEvento}
+                                className="px-5 py-2 border border-red-500 text-red-400 rounded-lg text-sm font-semibold hover:bg-red-500 hover:text-white"
+                            >
+                                Excluir evento
+                            </button>
+                        )}
 
                         <button
                             onClick={fechar}

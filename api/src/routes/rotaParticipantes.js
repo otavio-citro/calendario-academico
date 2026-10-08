@@ -9,7 +9,16 @@ const router = Router();
 router.get('/participantes', autenticarToken, async (req, res) => {
     try {
         //cria uma variavel para enviar o comando sql
-        const query = `select * from participantes_do_evento`
+        const query = `SELECT
+        p.id_participante,
+        p.id_evento,
+        p.id_usuario,
+        u.nome
+    FROM participantes_do_evento p
+    INNER JOIN usuarios u
+        ON p.id_usuario = u.id_usuario
+    WHERE u.ativo = true
+    ORDER BY p.id_evento, u.nome`
 
         //cria uma variavel para receber o retorno do sql
         const participante = await BD.query(query);
@@ -19,7 +28,7 @@ router.get('/participantes', autenticarToken, async (req, res) => {
         return res.status(200).json(participante.rows);//200 ok
     } catch (error) {
         console.error('Erro ao listar participantes', error.message);
-        return res.status(500).json({ error: 'Erro ao listar participantes'+ error.message })
+        return res.status(500).json({ error: 'Erro ao listar participantes' + error.message })
     }
 })
 
@@ -27,7 +36,7 @@ router.get('/participantes', autenticarToken, async (req, res) => {
 router.post('/participantes', autenticarToken, async (req, res) => {
     const { id_usuario, id_evento } = req.body;
 
-    if (!id_usuario || !id_evento ) {
+    if (!id_usuario || !id_evento) {
         return res.status(400).json({
             error: 'Todos os campos obrigatórios devem ser preenchidos'
         });
@@ -43,17 +52,17 @@ router.post('/participantes', autenticarToken, async (req, res) => {
         return res.status(201).json("participante vinculado.");
     } catch (error) {
         let mensagem = 'Erro desconhecido'
-        
+
         if (error.message.includes('participantes_do_evento_id_usuario_fkey')) {
             mensagem = 'Usuario não existe'
-            return res.status(404).json({ error: mensagem})
+            return res.status(404).json({ error: mensagem })
         }
         if (error.message.includes('participantes_do_evento_id_evento_fkey')) {
             mensagem = 'Evento não existe'
-            return res.status(404).json({ error: mensagem})
+            return res.status(404).json({ error: mensagem })
         }
-                
-        return res.status(500).json({ error: error.message})
+
+        return res.status(500).json({ error: error.message })
         console.error('Erro ao cadastrar participantes', error.message);
         // return res.status(500).json({ error: 'Erro ao cadastrar participantes'+ error.message })
     }
@@ -81,7 +90,7 @@ router.put('/participantes/:id_participante', autenticarToken, async (req, res) 
         return res.status(200).json('participante foi atualizada!');
     } catch (error) {
         console.error('Erro ao atualizar participantes', error.message);
-        return res.status(500).json({ error: 'Erro ao atualizar participantes'+ error.message })
+        return res.status(500).json({ error: 'Erro ao atualizar participantes' + error.message })
     }
 })
 

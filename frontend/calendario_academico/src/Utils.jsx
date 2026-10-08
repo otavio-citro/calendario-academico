@@ -128,3 +128,43 @@ export async function excluirEvento(idEvento) {
         }
     }
 }
+
+export async function buscarDisciplinas() {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/disciplinas`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return dados
+
+    } catch (error) {
+        console.log("Erro ao buscar disciplinas:", error)
+        return []
+    }
+}
+
+export async function buscarParticipantes() {
+    try {
+        const token = obterToken()
+        const resposta = await fetch(`${enredecoServidor}/participantes`,{
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+
+        })
+        const dados = await resposta.json()
+        return dados
+    } catch (error) {
+        console.log('erro ao buscar participantes', error);
+        return []
+    }
+}

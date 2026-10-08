@@ -10,18 +10,21 @@ router.get('/eventos', autenticarToken, async (req, res) => {
     try {
         //cria uma variavel para enviar o comando sql
         const query = `SELECT
-      id_evento,
-      titulo,
-      tipo,
-      TO_CHAR(inicio, 'DD/MM/YYYY HH24:MI') AS inicio,  
-      TO_CHAR(fim, 'DD/MM/YYYY HH24:MI') AS fim,
-      id_calendario,
-      id_disciplina,
-      criado_por,
-      bloqueado,
-      nome_recorrencia,
-      frequencia_recorrencia
-      FROM eventos  
+      e.id_evento,
+      e.titulo,
+      e.tipo,
+      TO_CHAR(e.inicio, 'DD/MM/YYYY HH24:MI') AS inicio,
+      TO_CHAR(e.fim, 'DD/MM/YYYY HH24:MI') AS fim,
+      e.id_calendario,
+      e.id_disciplina,
+      d.nome AS nome_disciplina,
+      e.criado_por,
+      e.bloqueado,
+      e.nome_recorrencia,
+      e.frequencia_recorrencia
+      FROM eventos e
+      LEFT JOIN disciplinas d
+      ON e.id_disciplina = d.id_disciplina
         `
         
         //cria uma variavel para receber o retorno do sql
@@ -143,10 +146,16 @@ router.put('/eventos/:id_evento', autenticarToken, async (req, res) => {
 router.delete('/eventos/:id_evento', autenticarToken, async (req, res) => {
     const { id_evento } = req.params;
     try {
-        const verificarevento = await BD.query(`SELECT * FROM eventos
+        const verificarEvento = await BD.query(`SELECT * FROM eventos
             WHERE id_evento = $1`, [id_evento])
-        if (verificarevento.rows.length === 0) {
+        if (verificarEvento.rows.length === 0) {
             return res.status(404).json({ message: 'evento não encontrado' })
+        }
+
+        if (verificarEvento.rows[0].bloqueado) {
+            return res.status(400).json({
+                message: 'Evento bloqueado não pode ser excluído'
+            })
         }
 
         if (req.usuario.perfil !== 'instrutor') {
@@ -161,8 +170,8 @@ router.delete('/eventos/:id_evento', autenticarToken, async (req, res) => {
         await BD.query(comando, [id_evento])
         return res.status(200).json({ message: "evento removido com sucesso" })
     } catch (error) {
-        console.error('Erro ao atualizar evento', error.message)
-        return res.status(500).json({ message: "Erro interno so servidor" + error.message })
+        console.error('Erro ao excluir evento', error.message)
+        return res.status(500).json({ message: "Erro interno do servidor" + error.message })
     }
 })
 

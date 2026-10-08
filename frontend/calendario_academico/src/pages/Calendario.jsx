@@ -341,7 +341,11 @@ export default function Calendario() {
                                     return (
                                         <div
                                             key={evento.id_evento}
-                                            className=" z-10 absolute rounded-lg bg-blue-100 border-l-4 border-blue-500 p-2 overflow-hidden"
+                                            className={
+                                                evento.bloqueado
+                                                    ? "z-10 absolute rounded-lg bg-neutral-200 border-l-4 border-neutral-500 p-2 overflow-hidden"
+                                                    : "z-10 absolute rounded-lg bg-blue-100 border-l-4 border-blue-500 p-2 overflow-hidden"
+                                            }
                                             style={{
                                                 top: `${top}px`,
                                                 height: `${altura}px`,
@@ -355,23 +359,29 @@ export default function Calendario() {
                                                     alert("Este evento está bloqueado e não pode ser alterado.")
                                                     return
                                                 }
-                                                
+
                                                 setEventoSelecionado(evento)
                                                 setMostrarFormulario(true)
                                             }}
                                         >
 
-                                            <p className="font-semibold text-blue-900 text-sm leading-tight">
-                                                {evento.titulo}
+                                            <p className={evento.bloqueado ? "font-semibold text-neutral-600 text-sm leading-tight" : "font-semibold text-blue-900 text-sm leading-tight"}>
+                                                {evento.titulo} - {evento.bloqueado && (
+                                                    <span title="Evento bloqueado">
+                                                        🔒
+                                                    </span>
+                                                )}
                                             </p>
-                                            {evento.bloqueado && (
-                                                <span title="Evento bloqueado">
-                                                    🔒
-                                                </span>
-                                            )}
-                                            <p className="text-xs text-blue-700 mt-1">
+
+                                            <p className={evento.bloqueado ? "text-xs text-neutral-600 mt-1" : "font-semibold text-blue-900 text-xs mt-1"}>
                                                 {inicio} - {fim}
                                             </p>
+
+                                            {evento.nome_disciplina && (
+                                                <p className="text-xs text-gray-600 truncate">
+                                                    {evento.nome_disciplina}
+                                                </p>
+                                            )}
 
                                         </div>
                                     )
