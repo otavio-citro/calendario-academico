@@ -75,12 +75,15 @@ router.post('/eventos', autenticarToken, async (req, res) => {
 
     try {
         const criado_por = req.usuario.id_usuario;
-        const comando = `INSERT INTO eventos(titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado, nome_recorrencia, frequencia_recorrencia) VALUES($1, $2, $3, $4 , $5, $6, $7, $8, $9, $10)`
+        const comando = `INSERT INTO eventos(titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado, nome_recorrencia, frequencia_recorrencia) VALUES($1, $2, $3, $4 , $5, $6, $7, $8, $9, $10) RETURNING id_evento`
         const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado, nome_recorrencia, frequencia_recorrencia];
-        await BD.query(comando, valores)
+       const resultado = await BD.query(comando, valores)
         console.log(comando, valores);
 
-        return res.status(201).json("eventos cadastrado.");
+        return res.status(201).json({
+           "message": "Evento cadastrado com sucesso",
+           "id_evento": resultado.rows[0].id_evento
+        });
     } catch (error) {
         let mensagem = 'Erro desconhecido'
 

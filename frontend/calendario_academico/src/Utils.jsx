@@ -10,16 +10,23 @@ export function obterToken() {
     return usuarioLogado?.token
 }
 
-export async function buscarUsuario() {
-    const UsuarioLogado = await localStorage.getItem('UsuarioLogado')
-    if (UsuarioLogado) {
-        const usuario = JSON.parse(UsuarioLogado)
-        if (usuario.lembrar == true) {
-            navigate('/')
-        }
+export async function buscarUsuarios() {
+    try {
+        const token = obterToken()
+        
+        const resposta = await fetch(`${enredecoServidor}/usuarios`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+
+        })
+        const dados = await resposta.json()
+        return dados
+    } catch (error) {
+        console.log("Erro ao buscar dados");
+        return [];
     }
 }
-
 
 export async function buscarCalendarios() {
 
@@ -167,4 +174,117 @@ export async function buscarParticipantes() {
         console.log('erro ao buscar participantes', error);
         return []
     }
+}
+
+export async function excluirParticipantes(idParticipantes) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/participantes/${idParticipantes}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados: dados,
+            ok: resposta.ok
+        }
+
+    } catch (error) {
+        console.log("Erro ao excluir Participante:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function adicionarParticipante(id_usuario, id_evento) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(`${enredecoServidor}/participantes`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                id_usuario,
+                id_evento
+            })
+        })
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao adicionar participante:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function buscarTurmasUsuarios() {
+    
+    try {
+        
+        const token = obterToken()
+    
+        const resposta = await fetch(`${enredecoServidor}/turmasUsuarios`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+        const dados = await resposta.json()
+        return dados
+    } catch (error) {
+        console.log('erro ao buscar turmas usuarios', error);
+        return []
+    }
+
+
+}
+
+export async function buscarTurmas() {
+    
+    try {
+        
+        const token = obterToken()
+    
+        const resposta = await fetch(`${enredecoServidor}/turmas`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+        const dados = await resposta.json()
+        return dados
+    } catch (error) {
+        console.log('erro ao buscar turmas', error);
+        return []
+    }
+
+
 }

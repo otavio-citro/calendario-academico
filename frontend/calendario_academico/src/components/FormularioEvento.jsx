@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { enredecoServidor, obterToken, atualizarEvento, excluirEvento, buscarDisciplinas, buscarParticipantes } from "../Utils"
+import { enredecoServidor, obterToken, atualizarEvento, excluirEvento, buscarDisciplinas, buscarParticipantes, excluirParticipantes, buscarUsuarios, adicionarParticipante } from "../Utils"
 
 
 export default function FormularioEvento({ dia, horario, calendario, atualizarEventos, evento, fechar }) {
@@ -18,7 +18,15 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     const [disciplinaSelecionada, setDisciplinaSelecionada] = useState(null)
     const [disciplinas, setDisciplinas] = useState([])
     const [participantes, setParticipantes] = useState([])
+    const [usuarios, setUsuarios] = useState([])
+    const [usuariosSelecionados, setUsuariosSelecionados] = useState([])
 
+    const participantesDoEvento = evento
+        ? participantes.filter(
+            participante => participante.id_evento === evento.id_evento
+        )
+        : []
+    // console.log(participantesDoEvento);
 
     function calcularHoraFim(hora) {
         if (!hora) return ""
@@ -31,16 +39,15 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     }
 
     async function criarEvento() {
-
         if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
             alert("Digite todos os campos para criar um novo evento")
-
             return
         }
 
         const token = obterToken()
         const inicio = `${data} ${horaInicio}:00`
         const fim = `${data} ${horaFim}:00`
+
         const evento = {
             titulo,
             tipo,
@@ -51,56 +58,162 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
             bloqueado
         }
 
-        const resposta = await fetch(`${enredecoServidor}/eventos`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "Application/json",
-                Authorization: `Bearer ${token}`
-            },
-            body: JSON.stringify(evento)
-        })
+        try {
+            // 1. Cadastrar o evento
+            const resposta = await fetch(`${enredecoServidor}/eventos`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(evento)
+            })
 
-        const dados = await resposta.json()
+            const dados = await resposta.json()
+
+            console.log("STATUS:", resposta.status)
+            console.log("RESPOSTA:", dados)
+
+            if (!resposta.ok) {
+                alert(dados.message || "Não foi possível criar o evento.")
+                return
+            }
+
+            // 2. Obter o ID do evento recém-criado
+            const idEvento = dados.id_evento
 
 
+            // 3. Vincular os aprendizes selecionados ao evento
+            console.log("ID do evento criado:", idEvento);
+            console.log("Aprendizes selecionados:", usuariosSelecionados);
+            
+            if (!idEvento) {
+                alert("O evento foi criado, mas a API não retornou seu ID.");
+                return;
+            }
 
-        console.log("STATUS:", resposta.status)
-        console.log("RESPOSTA:", dados)
+            if (usuariosSelecionados.length === 0) {
+                console.warn("Nenhum aprendiz foi selecionado.");
+            }
 
-        if (resposta.ok) {
-            await atualizarEventos()
-            fechar()
+            for (const idUsuario of usuariosSelecionados) {
+                const resultado = await adicionarParticipante(
+                    idUsuario,
+                    idEvento
+                );
+
+                console.log("Resultado do vínculo:", {
+                    idUsuario,
+                    idEvento,
+                    status: resultado.status,
+                    ok: resultado.ok,
+                    dados: resultado.dados
+                });
+                console.log("Mensagem detalhada do erro:", resultado.dados);
+                if (!resultado.ok) {
+                    alert(
+                        "O evento foi criado, mas não foi possível vincular o aprendiz " +
+                        idUsuario +
+                        ". Confira o Console."
+                    );
+                    return;
+                }
+            }
+
+            // 4. Atualizar o calendário
+            await atualizarEventos();
+
+            alert("Evento criado com sucesso!");
+            fechar();
+
+        } catch (error) {
+            console.error("Erro ao criar evento:", error);
+            alert("Ocorreu um erro ao criar o evento.");
         }
-
     }
 
-    async function editarEvento() {
 
-        const eventoAtualizado = {
-            titulo,
-            tipo,
-            inicio: `${data} ${horaInicio}:00`,
-            fim: `${data} ${horaFim}:00`,
-            id_calendario: calendario.id_calendario,
-            id_disciplina: disciplinaSelecionada,
-            bloqueado
-        }
 
-        const resposta = await atualizarEvento(
+async function editarEvento() {
+    if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
+        alert("Digite todos os campos obrigatórios.");
+        return;
+    }
+
+    const inicio = `${data} ${horaInicio}:00`;
+    const fim = `${data} ${horaFim}:00`;
+
+    const eventoAtualizado = {
+        titulo,
+        tipo,
+        inicio,
+        fim,
+        id_calendario: calendario.id_calendario,
+        id_disciplina: disciplinaSelecionada,
+        bloqueado
+    };
+
+    try {
+        // 1. Atualizar os dados do evento
+        const resultadoEdicao = await atualizarEvento(
             evento.id_evento,
             eventoAtualizado
-        )
+        );
 
-        console.log("STATUS EDIÇÃO:", resposta.status)
-        console.log("RESPOSTA EDIÇÃO:", resposta.dados)
+        console.log("Resultado da edição:", resultadoEdicao);
 
-        if (resposta.ok) {
-            await atualizarEventos()
-            fechar()
-        } else {
-            alert(resposta.dados.message || resposta.dados.error || "Erro ao atualizar evento")
+        if (!resultadoEdicao.ok) {
+            alert("Não foi possível atualizar o evento.");
+            return;
         }
+
+        // 2. Buscar os participantes já cadastrados
+        const participantesAtuais = await buscarParticipantes();
+
+        const idsJaVinculados = participantesAtuais
+            .filter(p => Number(p.id_evento) === Number(evento.id_evento))
+            .map(p => Number(p.id_usuario));
+
+        // 3. Vincular somente os novos aprendizes
+        const novosUsuarios = usuariosSelecionados.filter(
+            idUsuario => !idsJaVinculados.includes(Number(idUsuario))
+        );
+
+        for (const idUsuario of novosUsuarios) {
+            const resultado = await adicionarParticipante(
+                idUsuario,
+                evento.id_evento
+            );
+
+            console.log("Resultado do vínculo:", {
+                idUsuario,
+                idEvento: evento.id_evento,
+                status: resultado.status,
+                dados: resultado.dados
+            });
+
+            if (!resultado.ok) {
+                alert(
+                    `O evento foi atualizado, mas não foi possível vincular o aprendiz ${idUsuario}.`
+                );
+                return;
+            }
+        }
+
+        // 4. Atualizar os dados exibidos
+        await atualizarEventos();
+        setParticipantes(await buscarParticipantes());
+
+        alert("Evento atualizado com sucesso!");
+        fechar();
+
+    } catch (error) {
+        console.error("Erro ao editar evento:", error);
+        alert("Ocorreu um erro ao atualizar o evento.");
     }
+}
+
+
 
     async function deletarEvento() {
 
@@ -127,6 +240,25 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                 "Erro ao excluir evento"
             )
         }
+    }
+
+
+    async function removerParticipante(participante) {
+        const resposta = await excluirParticipantes(
+            participante.id_participante
+        )
+
+        if (!resposta.ok) {
+            alert("Não foi possível remover o participante.")
+            return
+        }
+
+        setParticipantes((anteriores) =>
+            anteriores.filter(
+                (item) =>
+                    item.id_participante !== participante.id_participante
+            )
+        )
     }
 
     useEffect(() => {
@@ -184,7 +316,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     useEffect(() => {
         async function carregarParticipantes() {
             const dados = await buscarParticipantes()
-            console.log("participantes:", dados);
+            // console.log("participantes:", dados);
             setParticipantes(dados)
 
         }
@@ -192,12 +324,16 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
         carregarParticipantes()
     }, [])
 
-    const participantesDoEvento = evento
-        ? participantes.filter(
-            participante => participante.id_evento === evento.id_evento
-        )
-        : []
-    console.log(participantesDoEvento);
+    useEffect(() => {
+        async function carregarUsuarios() {
+            const dados = await buscarUsuarios()
+            setUsuarios(dados)
+            console.log("Usuários carregados:", dados)
+        }
+
+        carregarUsuarios()
+    }, [])
+
 
 
     return (
@@ -388,7 +524,12 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                                         >
                                             {participante.nome} <button
                                                 type="button"
-                                                onClick={() => console.log("Remover participante:", participante)}
+                                                onClick={() => {
+                                                    console.log(participante);
+
+                                                    removerParticipante(participante)
+
+                                                }}
                                                 className="text-gray-300 hover:text-red-400"
                                             >
                                                 ×
@@ -398,11 +539,69 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                                 </div>
 
-                                <input
-                                    type="text"
-                                    placeholder="Adicionar aprendiz ou turma..."
-                                    className="w-full bg-[#171717] rounded-lg px-3 py-3 text-sm outline-none"
-                                />
+
+
+                                <select
+                                    value=""
+                                    onChange={(e) => {
+                                        const idUsuario = Number(e.target.value)
+
+                                        if (!idUsuario) return
+
+                                        console.log("ID selecionado:", idUsuario)
+
+                                        setUsuariosSelecionados((anteriores) => {
+                                            if (anteriores.includes(idUsuario)) {
+                                                return anteriores
+                                            }
+
+                                            return [...anteriores, idUsuario]
+                                        })
+                                    }}
+                                    className="w-full bg-[#30302e] border border-gray-600 rounded-lg p-3 text-sm text-white"
+                                >
+                                    <option value="">Adicionar aprendiz...</option>
+
+                                    {usuarios
+                                        .filter((usuario) => usuario.perfil === "aprendiz")
+                                        .filter(
+                                            (usuario) =>
+                                                !participantesDoEvento.some(
+                                                    (participante) =>
+                                                        participante.id_usuario === usuario.id_usuario
+                                                )
+                                        )
+                                        .map((usuario) => (
+                                            <option
+                                                key={usuario.id_usuario}
+                                                value={usuario.id_usuario}
+                                            >
+                                                {usuario.nome}
+                                            </option>
+                                        ))}
+                                </select>
+
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                    {usuariosSelecionados.map((idUsuario) => {
+                                        const usuario = usuarios.find(
+                                            (item) => item.id_usuario === idUsuario
+                                        )
+
+                                        if (!usuario) return null
+
+                                        return (
+                                            <span
+                                                key={idUsuario}
+                                                className="bg-gray-700 text-white text-sm px-3 py-1 rounded-full"
+                                            >
+                                                {usuario.nome}
+                                            </span>
+                                        )
+                                    })}
+                                </div>
+
+
+
 
                             </div>
 

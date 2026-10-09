@@ -1,94 +1,100 @@
-const Sidebar = () => {
-  return (
-    <aside className="w-64 min-h-screen bg-[#111936] text-white flex flex-col">
 
-      {/* CONTEÚDO */}
-      <div className="px-3 py-5 flex-1 overflow-hidden">
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
-        {/* CALENDÁRIOS */}
-        <p className="px-3 mb-2 text-[9px] font-semibold uppercase tracking-wider text-gray-500">
-          Calendários
-        </p>
+export default function Sidebar() {
+    const navigate = useNavigate()
+    const [calendariosAberto, setCalendariosAberto] = useState(true)
+    const [selecionado, setSelecionado] = useState('painel')
 
-        {/* Meu Calendário */}
-        <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-[#581743] text-white">
-          <span className="text-sm">▣</span>
+    const itens = [
+        { id: 'painel', nome: 'Painel', icone: '▦', rota: '/' },
+        { id: 'disciplinas', nome: 'Disciplinas', icone: '▤', rota: '/disciplinas' },
+        { id: 'aprendizes', nome: 'Aprendizes e participantes', icone: '♟', rota: '/aprendizes' },
+        { id: 'disponibilidade', nome: 'Disponibilidade', icone: '◷', rota: '/disponibilidade' },
+        { id: 'relatorios', nome: 'Relatórios', icone: '▥', rota: '/relatorios' },
+    ]
 
-          <span className="text-xs font-medium">
-            Meu Calendário
-          </span>
-        </div>
+    function navegar(id, rota) {
+        setSelecionado(id)
+        if (rota) navigate(rota)
+    }
 
-        {/* TURMAS */}
-        <p className="px-3 mt-6 mb-2 text-[9px] font-semibold uppercase tracking-wider text-gray-500">
-          Turmas
-        </p>
+    const classeItem = (id) =>
+        `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${
+            selecionado === id
+                ? 'bg-cyan-800/50 text-white'
+                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+        }`
 
-        <div className="space-y-1">
+    return (
+        <aside className="flex min-h-[calc(100vh-64px)] w-full flex-col bg-[#0D1B34] px-2 py-4 text-white">
 
-          <div className="flex items-center gap-2 px-3 py-2 rounded-md text-xs text-gray-300 hover:bg-white/5">
-            <span className="text-blue-400">▣</span>
-            <span>Turma ELE-2024-A</span>
-          </div>
+            <nav className="flex flex-col gap-1">
 
-          <div className="flex items-center gap-2 px-3 py-2 rounded-md text-xs text-gray-300 hover:bg-white/5">
-            <span className="text-blue-400">▣</span>
-            <span>Turma ELE-2024-B</span>
-          </div>
+                <button
+                    onClick={() => navegar('painel', '/')}
+                    className={classeItem('painel')}
+                >
+                    <span className="text-lg">▦</span>
+                    <span>Painel</span>
+                </button>
 
-          <div className="flex items-center gap-2 px-3 py-2 rounded-md text-xs text-gray-300 hover:bg-white/5">
-            <span className="text-blue-400">▣</span>
-            <span>Turma MEC-2024-A</span>
-          </div>
+                <button
+                    onClick={() => setCalendariosAberto(!calendariosAberto)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                    <span className="text-lg">▣</span>
+                    <span className="flex-1 text-left">Calendários</span>
+                    <span>{calendariosAberto ? '⌄' : '›'}</span>
+                </button>
 
-        </div>
+                {calendariosAberto && (
+                    <div className="ml-3 flex flex-col gap-1 border-l border-white/10 pl-2">
+                        <button
+                            onClick={() => navegar('meu-calendario', '/')}
+                            className={classeItem('meu-calendario')}
+                        >
+                            <span>♟</span>
+                            <span>Meu calendário</span>
+                        </button>
 
-        {/* APRENDIZES */}
-        <p className="px-3 mt-6 mb-2 text-[9px] font-semibold uppercase tracking-wider text-gray-500">
-          Aprendizes
-        </p>
+                        <button
+                            onClick={() => navegar('calendario-turma', '/calendario-turma')}
+                            className={classeItem('calendario-turma')}
+                        >
+                            <span>♟</span>
+                            <span>Calendário da turma</span>
+                        </button>
 
-        <div className="space-y-3">
+                        <button
+                            onClick={() => navegar('calendario-aluno', '/calendario-aluno')}
+                            className={classeItem('calendario-aluno')}
+                        >
+                            <span>♟</span>
+                            <span>Calendário do aluno</span>
+                        </button>
+                    </div>
+                )}
 
-          {/* Ana */}
-          <div className="flex items-center gap-2 px-3">
-            <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-[9px] font-bold">
-              AF
+                <div className="my-2 border-t border-white/10" />
+
+                {itens.slice(1).map((item) => (
+                    <button
+                        key={item.id}
+                        onClick={() => navegar(item.id, item.rota)}
+                        className={classeItem(item.id)}
+                    >
+                        <span className="w-5 text-center text-lg">{item.icone}</span>
+                        <span>{item.nome}</span>
+                    </button>
+                ))}
+            </nav>
+
+            <div className="mt-auto px-3 pb-2 pt-8">
+                <p className="text-lg font-bold">SENAI</p>
+                <p className="mt-1 text-xs text-slate-400">PR - CIC</p>
             </div>
-
-            <span className="text-xs text-gray-300">
-              Ana Ferreira
-            </span>
-          </div>
-
-          {/* Bruno */}
-          <div className="flex items-center gap-2 px-3">
-            <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-[9px] font-bold">
-              BL
-            </div>
-
-            <span className="text-xs text-gray-300">
-              Bruno Lima
-            </span>
-          </div>
-
-          {/* Camila */}
-          <div className="flex items-center gap-2 px-3">
-            <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-[9px] font-bold">
-              CS
-            </div>
-
-            <span className="text-xs text-gray-300">
-              Camila Silva
-            </span>
-          </div>
-
-        </div>
-
-      </div>
-
-    </aside>
-  );
-};
-
-export default Sidebar;
+        </aside>
+    )
+}
