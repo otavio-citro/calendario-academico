@@ -1,6 +1,7 @@
-
+import Disciplina from '../pages/Disciplina'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Routes, Route, Link  } from 'react-router-dom'
+import Principal from '../pages/Principal'
 
 export default function Sidebar() {
     const navigate = useNavigate()
@@ -21,14 +22,13 @@ export default function Sidebar() {
     }
 
     const classeItem = (id) =>
-        `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${
-            selecionado === id
-                ? 'bg-cyan-800/50 text-white'
-                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+        `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${selecionado === id
+            ? 'bg-cyan-800/50 text-white'
+            : 'text-slate-300 hover:bg-white/10 hover:text-white'
         }`
 
     return (
-        <aside className="flex min-h-[calc(100vh-64px)] w-full flex-col bg-[#0D1B34] px-2 py-4 text-white">
+        <aside className="flex  w-full flex-col bg-[#0D1B34] px-2 py-4 text-white">
 
             <nav className="flex flex-col gap-1">
 
@@ -90,11 +90,7 @@ export default function Sidebar() {
                     </button>
                 ))}
             </nav>
-
-            <div className="mt-auto px-3 pb-2 pt-8">
-                <p className="text-lg font-bold">SENAI</p>
-                <p className="mt-1 text-xs text-slate-400">PR - CIC</p>
-            </div>
+                
         </aside>
     )
 }

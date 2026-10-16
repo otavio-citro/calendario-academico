@@ -159,6 +159,107 @@ export async function buscarDisciplinas() {
     }
 }
 
+export async function adicionarDisciplinas(id_disciplina) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(`${enredecoServidor}/disciplinas`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                id_disciplina
+            })
+        })
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao adicionar disciplina:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function atualizarDisciplinas(id_disciplina, disciplina) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/disciplinas/${id_disciplina}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(disciplina)
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados: dados,
+            ok: resposta.ok
+        }
+
+    } catch (error) {
+        console.log("Erro ao atualizar disciplina:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function excluirDisciplinas(id_disciplina) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/disciplinas/${id_disciplina}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados: dados,
+            ok: resposta.ok
+        }
+
+    } catch (error) {
+        console.log("Erro ao excluir Disciplina:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
 export async function buscarParticipantes() {
     try {
         const token = obterToken()
@@ -288,3 +389,4 @@ export async function buscarTurmas() {
 
 
 }
+

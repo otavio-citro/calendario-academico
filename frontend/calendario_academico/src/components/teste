@@ -1,0 +1,23 @@
+<!-- <div className="flex flex-wrap gap-2 mb-2">
+
+                                    {participantesDoEvento.map((participante) => (
+                                        <span
+                                            key={participante.id_participante}
+                                            className="bg-gray-700 text-white text-sm px-3 py-1 rounded-full"
+                                        >
+                                            {participante.nome} <button
+                                                type="button"
+                                                onClick={() => {
+                                                    console.log(participante);
+
+                                                    removerParticipante(participante)
+
+                                                }}
+                                                className="text-gray-300 hover:text-red-400"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
+
+                                </div> -->

@@ -3,7 +3,7 @@ import Principal from './pages/Principal'
 import Login from "./pages/Login"
 import Cadastro from "./pages/Cadastro"
 import RotaPrivada from "./components/RotaPrivada"
-
+import Disciplina from "./pages/Disciplina"
 
 function App() {
     return (
@@ -16,6 +16,7 @@ function App() {
                   } />
                 <Route path="/login" element={<Login />} />
                 <Route path="/cadastro" element={<Cadastro />} />
+                <Route path="/disciplinas" element={<Disciplina />} />
 
             </Routes>
         </BrowserRouter>

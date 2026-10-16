@@ -21,12 +21,42 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     const [usuarios, setUsuarios] = useState([])
     const [usuariosSelecionados, setUsuariosSelecionados] = useState([])
 
-    const participantesDoEvento = evento
-        ? participantes.filter(
-            participante => participante.id_evento === evento.id_evento
-        )
-        : []
-    // console.log(participantesDoEvento);
+    const participantesDoEvento = participantes.filter(
+        (p) => Number(p.id_evento) === Number(evento?.id_evento)
+    )
+
+    const participantesExibidos = [
+        ...participantesDoEvento
+            .filter((p) => !usuariosSelecionados.some(
+                (id) => Number(id) === Number(p.id_usuario)
+            ))
+            .map((p) => ({
+                id_usuario: Number(p.id_usuario),
+                nome: p.nome_usuario ?? p.nome,
+                id_participante: p.id_participante,
+                salvo: true
+            })),
+        ...usuariosSelecionados
+            .map((id) => {
+                const usuario = usuarios.find(
+                    (u) => Number(u.id_usuario) === Number(id)
+                )
+
+                return usuario
+                    ? {
+                        id_usuario: Number(usuario.id_usuario),
+                        nome: usuario.nome,
+                        salvo: participantesDoEvento.some(
+                            (p) => Number(p.id_usuario) === Number(id)
+                        ),
+                        id_participante: participantesDoEvento.find(
+                            (p) => Number(p.id_usuario) === Number(id)
+                        )?.id_participante
+                    }
+                    : null
+            })
+            .filter(Boolean)
+    ]
 
     function calcularHoraFim(hora) {
         if (!hora) return ""
@@ -86,7 +116,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
             // 3. Vincular os aprendizes selecionados ao evento
             console.log("ID do evento criado:", idEvento);
             console.log("Aprendizes selecionados:", usuariosSelecionados);
-            
+
             if (!idEvento) {
                 alert("O evento foi criado, mas a API não retornou seu ID.");
                 return;
@@ -123,7 +153,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
             // 4. Atualizar o calendário
             await atualizarEventos();
 
-            alert("Evento criado com sucesso!");
+            // alert("Evento criado com sucesso!");
             fechar();
 
         } catch (error) {
@@ -134,84 +164,84 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
 
 
-async function editarEvento() {
-    if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
-        alert("Digite todos os campos obrigatórios.");
-        return;
-    }
-
-    const inicio = `${data} ${horaInicio}:00`;
-    const fim = `${data} ${horaFim}:00`;
-
-    const eventoAtualizado = {
-        titulo,
-        tipo,
-        inicio,
-        fim,
-        id_calendario: calendario.id_calendario,
-        id_disciplina: disciplinaSelecionada,
-        bloqueado
-    };
-
-    try {
-        // 1. Atualizar os dados do evento
-        const resultadoEdicao = await atualizarEvento(
-            evento.id_evento,
-            eventoAtualizado
-        );
-
-        console.log("Resultado da edição:", resultadoEdicao);
-
-        if (!resultadoEdicao.ok) {
-            alert("Não foi possível atualizar o evento.");
+    async function editarEvento() {
+        if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
+            alert("Digite todos os campos obrigatórios.");
             return;
         }
 
-        // 2. Buscar os participantes já cadastrados
-        const participantesAtuais = await buscarParticipantes();
+        const inicio = `${data} ${horaInicio}:00`;
+        const fim = `${data} ${horaFim}:00`;
 
-        const idsJaVinculados = participantesAtuais
-            .filter(p => Number(p.id_evento) === Number(evento.id_evento))
-            .map(p => Number(p.id_usuario));
+        const eventoAtualizado = {
+            titulo,
+            tipo,
+            inicio,
+            fim,
+            id_calendario: calendario.id_calendario,
+            id_disciplina: disciplinaSelecionada,
+            bloqueado
+        };
 
-        // 3. Vincular somente os novos aprendizes
-        const novosUsuarios = usuariosSelecionados.filter(
-            idUsuario => !idsJaVinculados.includes(Number(idUsuario))
-        );
-
-        for (const idUsuario of novosUsuarios) {
-            const resultado = await adicionarParticipante(
-                idUsuario,
-                evento.id_evento
+        try {
+            // 1. Atualizar os dados do evento
+            const resultadoEdicao = await atualizarEvento(
+                evento.id_evento,
+                eventoAtualizado
             );
 
-            console.log("Resultado do vínculo:", {
-                idUsuario,
-                idEvento: evento.id_evento,
-                status: resultado.status,
-                dados: resultado.dados
-            });
+            console.log("Resultado da edição:", resultadoEdicao);
 
-            if (!resultado.ok) {
-                alert(
-                    `O evento foi atualizado, mas não foi possível vincular o aprendiz ${idUsuario}.`
-                );
+            if (!resultadoEdicao.ok) {
+                alert("Não foi possível atualizar o evento.");
                 return;
             }
+
+            // 2. Buscar os participantes já cadastrados
+            const participantesAtuais = await buscarParticipantes();
+
+            const idsJaVinculados = participantesAtuais
+                .filter(p => Number(p.id_evento) === Number(evento.id_evento))
+                .map(p => Number(p.id_usuario));
+
+            // 3. Vincular somente os novos aprendizes
+            const novosUsuarios = usuariosSelecionados.filter(
+                idUsuario => !idsJaVinculados.includes(Number(idUsuario))
+            );
+
+            for (const idUsuario of novosUsuarios) {
+                const resultado = await adicionarParticipante(
+                    idUsuario,
+                    evento.id_evento
+                );
+
+                console.log("Resultado do vínculo:", {
+                    idUsuario,
+                    idEvento: evento.id_evento,
+                    status: resultado.status,
+                    dados: resultado.dados
+                });
+
+                if (!resultado.ok) {
+                    alert(
+                        `O evento foi atualizado, mas não foi possível vincular o aprendiz ${idUsuario}.`
+                    );
+                    return;
+                }
+            }
+
+            // 4. Atualizar os dados exibidos
+            await atualizarEventos();
+            setParticipantes(await buscarParticipantes());
+
+            alert("Evento atualizado com sucesso!");
+            fechar();
+
+        } catch (error) {
+            console.error("Erro ao editar evento:", error);
+            alert("Ocorreu um erro ao atualizar o evento.");
         }
-
-        // 4. Atualizar os dados exibidos
-        await atualizarEventos();
-        setParticipantes(await buscarParticipantes());
-
-        alert("Evento atualizado com sucesso!");
-        fechar();
-
-    } catch (error) {
-        console.error("Erro ao editar evento:", error);
-        alert("Ocorreu um erro ao atualizar o evento.");
     }
-}
 
 
 
@@ -253,10 +283,19 @@ async function editarEvento() {
             return
         }
 
+        // Remove da lista de participantes carregada do banco
         setParticipantes((anteriores) =>
             anteriores.filter(
                 (item) =>
                     item.id_participante !== participante.id_participante
+            )
+        )
+
+        // Remove também da lista de usuários selecionados
+        setUsuariosSelecionados((anteriores) =>
+            anteriores.filter(
+                (idUsuario) =>
+                    Number(idUsuario) !== Number(participante.id_usuario)
             )
         )
     }
@@ -313,16 +352,28 @@ async function editarEvento() {
         carregarDisciplinas()
     }, [])
 
+
     useEffect(() => {
         async function carregarParticipantes() {
             const dados = await buscarParticipantes()
-            // console.log("participantes:", dados);
             setParticipantes(dados)
 
+            if (evento) {
+                const ids = dados
+                    .filter(
+                        (participante) =>
+                            Number(participante.id_evento) ===
+                            Number(evento.id_evento)
+                    )
+                    .map((participante) => Number(participante.id_usuario))
+
+                setUsuariosSelecionados(ids)
+            }
         }
 
         carregarParticipantes()
-    }, [])
+    }, [evento])
+
 
     useEffect(() => {
         async function carregarUsuarios() {
@@ -516,19 +567,25 @@ async function editarEvento() {
                             <div className="border border-gray-600 rounded-lg p-3">
 
                                 <div className="flex flex-wrap gap-2 mb-2">
-
-                                    {participantesDoEvento.map((participante) => (
+                                    {participantesExibidos.map((participante) => (
                                         <span
-                                            key={participante.id_participante}
+                                            key={participante.id_usuario}
                                             className="bg-gray-700 text-white text-sm px-3 py-1 rounded-full"
                                         >
-                                            {participante.nome} <button
+                                            {participante.nome}  {("")}
+
+                                            <button
                                                 type="button"
                                                 onClick={() => {
-                                                    console.log(participante);
-
-                                                    removerParticipante(participante)
-
+                                                    if (participante.salvo) {
+                                                        removerParticipante(participante)
+                                                    } else {
+                                                        setUsuariosSelecionados((anteriores) =>
+                                                            anteriores.filter(
+                                                                (id) => Number(id) !== participante.id_usuario
+                                                            )
+                                                        )
+                                                    }
                                                 }}
                                                 className="text-gray-300 hover:text-red-400"
                                             >
@@ -536,7 +593,6 @@ async function editarEvento() {
                                             </button>
                                         </span>
                                     ))}
-
                                 </div>
 
 
@@ -562,13 +618,13 @@ async function editarEvento() {
                                 >
                                     <option value="">Adicionar aprendiz...</option>
 
+
                                     {usuarios
                                         .filter((usuario) => usuario.perfil === "aprendiz")
                                         .filter(
                                             (usuario) =>
-                                                !participantesDoEvento.some(
-                                                    (participante) =>
-                                                        participante.id_usuario === usuario.id_usuario
+                                                !usuariosSelecionados.some(
+                                                    (id) => Number(id) === Number(usuario.id_usuario)
                                                 )
                                         )
                                         .map((usuario) => (
@@ -579,26 +635,10 @@ async function editarEvento() {
                                                 {usuario.nome}
                                             </option>
                                         ))}
+
                                 </select>
 
-                                <div className="flex flex-wrap gap-2 mt-2">
-                                    {usuariosSelecionados.map((idUsuario) => {
-                                        const usuario = usuarios.find(
-                                            (item) => item.id_usuario === idUsuario
-                                        )
-
-                                        if (!usuario) return null
-
-                                        return (
-                                            <span
-                                                key={idUsuario}
-                                                className="bg-gray-700 text-white text-sm px-3 py-1 rounded-full"
-                                            >
-                                                {usuario.nome}
-                                            </span>
-                                        )
-                                    })}
-                                </div>
+                                
 
 
 
