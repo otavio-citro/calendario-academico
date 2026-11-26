@@ -82,10 +82,10 @@ export default function Principal() {
             </header>
 
             {/* Conteúdo principal */}
-            <div className="flex min-h-[calc(100vh-64px)]">
+            <div className="flex min-h-[calc(100vh-64px)] flex-col md:flex-row">
 
                 {/* Menu lateral */}
-                <aside className="w-60 shrink-0 bg-[#111A35] text-white">
+                <aside className="w-full shrink-0 bg-[#111A35] text-white md:w-60">
                     <Sidebar />
                 </aside>
 

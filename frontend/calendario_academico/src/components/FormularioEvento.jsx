@@ -706,7 +706,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                             </div>
 
 
-                            <div className="flex items-center justify-between py-3">
+                            {/* <div className="flex items-center justify-between py-3">
 
                                 <div>
                                     <p className="text-sm font-semibold">
@@ -722,12 +722,12 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                                     <div className="w-4 h-4 bg-white rounded-full" />
                                 </div>
 
-                            </div>
+                            </div> 
 
 
-                            {/* RECORRÊNCIA */}
+                            {/* RECORRÊNCIA
                             <div className="border border-gray-600 rounded-lg p-4 mt-2">
-
+'
                                 <p className="text-sm font-semibold mb-3">
                                     Configurar recorrência
                                 </p>
@@ -776,7 +776,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                                 </div>
 
-                            </div>
+                            </div> */}
 
                         </div>
 

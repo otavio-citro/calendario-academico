@@ -62,6 +62,27 @@ CREATE TABLE eventos (
     FOREIGN KEY (criado_por) REFERENCES usuarios(id_usuario)
 );
 
+ALTER TABLE eventos
+ADD COLUMN id_recorrencia INTEGER
+REFERENCES recorrencias(id_recorrencia)
+ON DELETE SET NULL;
+
+CREATE TABLE recorrencias (
+    id_recorrencia SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    frequencia VARCHAR(50) NOT NULL,
+    dias_semana INTEGER[] NOT NULL,
+    data_fim DATE,
+    quantidade INTEGER,
+    criado_por INTEGER REFERENCES usuarios(id_usuario),
+
+    CHECK (
+        (data_fim IS NOT NULL AND quantidade IS NULL)
+        OR
+        (data_fim IS NULL AND quantidade IS NOT NULL AND quantidade > 0)
+    )
+);
+
 CREATE TABLE participantes_do_evento (
     id_participante SERIAL PRIMARY KEY,
     id_usuario INT NOT NULL,

@@ -1,7 +1,6 @@
-import Disciplina from '../pages/Disciplina'
+
 import { useState } from 'react'
-import { useNavigate, Routes, Route, Link  } from 'react-router-dom'
-import Principal from '../pages/Principal'
+import { useNavigate } from 'react-router-dom'
 
 export default function Sidebar() {
     const navigate = useNavigate()
@@ -22,13 +21,14 @@ export default function Sidebar() {
     }
 
     const classeItem = (id) =>
-        `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${selecionado === id
-            ? 'bg-cyan-800/50 text-white'
-            : 'text-slate-300 hover:bg-white/10 hover:text-white'
+        `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${
+            selecionado === id
+                ? 'bg-cyan-800/50 text-white'
+                : 'text-slate-300 hover:bg-white/10 hover:text-white'
         }`
 
     return (
-        <aside className="flex  w-full flex-col bg-[#0D1B34] px-2 py-4 text-white">
+        <aside className="flex w-full flex-col bg-[#0D1B34] px-2 py-4 text-white">
 
             <nav className="flex flex-col gap-1">
 
@@ -51,6 +51,7 @@ export default function Sidebar() {
 
                 {calendariosAberto && (
                     <div className="ml-3 flex flex-col gap-1 border-l border-white/10 pl-2">
+
                         <button
                             onClick={() => navegar('meu-calendario', '/')}
                             className={classeItem('meu-calendario')}
@@ -74,6 +75,15 @@ export default function Sidebar() {
                             <span>♟</span>
                             <span>Calendário do aluno</span>
                         </button>
+
+                        <button
+                            onClick={() => navegar('gerenciar-calendarios', '/gerenciar-calendarios')}
+                            className={classeItem('gerenciar-calendarios')}
+                        >
+                            <span>⚙</span>
+                            <span>Gerenciar calendários</span>
+                        </button>
+
                     </div>
                 )}
 
@@ -89,8 +99,8 @@ export default function Sidebar() {
                         <span>{item.nome}</span>
                     </button>
                 ))}
+
             </nav>
-                
         </aside>
     )
 }

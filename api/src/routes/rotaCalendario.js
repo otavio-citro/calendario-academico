@@ -1,30 +1,51 @@
-import express, { Router } from "express";
+import { Router } from "express";
 import { BD } from "../../db.js";
-import { autenticarToken } from '../middlewares/autenticacao.js'
-import jwt from "jsonwebtoken";
+import { autenticarToken, exigirPerfil  } from '../middlewares/autenticacao.js'
 
 const router = Router();
 
 //Criando o endpoint para listar todos as calendarios
+
+
 router.get('/calendarios', autenticarToken, async (req, res) => {
     try {
-        //cria uma variavel para enviar o comando sql
-        const query = `select * from calendarios`
+        let query;
+        let valores = [];
 
-        //cria uma variavel para receber o retorno do sql
-        const calendario = await BD.query(query);
+        if (req.usuario.perfil === 'instrutor') {
+            query = `SELECT * FROM calendarios`;
+        } else {
+            query = `
+                SELECT DISTINCT c.*
+                FROM calendarios c
+                WHERE c.id_usuario = $1
+                OR c.id_turma IN (
+                    SELECT tu.id_turma
+                    FROM turmas_usuarios tu
+                    WHERE tu.id_usuario = $1
+                )
+            `;
 
-        //retorno para a pagina, o json com os dados 
-        //buscados do sql
-        return res.status(200).json(calendario.rows);//200 ok
+            valores = [req.usuario.id_usuario];
+        }
+
+        const calendario = await BD.query(query, valores);
+
+        return res.status(200).json(calendario.rows);
+
     } catch (error) {
         console.error('Erro ao listar calendarios', error.message);
-        return res.status(500).json({ error: 'Erro ao listar calendarios'+ error.message })
+
+        return res.status(500).json({
+            error: 'Erro ao listar calendarios ' + error.message
+        });
     }
-})
+});
+
+
 
 //Endpoint seguro contra sql Injection
-router.post('/calendarios', autenticarToken, async (req, res) => {
+router.post('/calendarios', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { nome, id_usuario, id_turma } = req.body;
 
     if (!nome || !id_usuario || !id_turma ) {
@@ -61,7 +82,7 @@ router.post('/calendarios', autenticarToken, async (req, res) => {
 
 // endpoint para atualizar um unico usuário
 // recebendo o parametro pelo id e buscando o calendari0
-router.put('/calendarios/:id_calendario', autenticarToken, async (req, res) => {
+router.put('/calendarios/:id_calendario', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     // Id recebido via parametro
     const { id_calendario } = req.params;
 
@@ -85,7 +106,7 @@ router.put('/calendarios/:id_calendario', autenticarToken, async (req, res) => {
     }
 })
 
-router.delete('/calendarios/:id_calendario', autenticarToken, async (req, res) => {
+router.delete('/calendarios/:id_calendario', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { id_calendario } = req.params;
     try {
         const verificarcalendario = await BD.query(`SELECT * FROM calendarios

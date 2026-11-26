@@ -51,20 +51,17 @@ router.post('/participantes', autenticarToken, async (req, res) => {
 
         return res.status(201).json("participante vinculado.");
     } catch (error) {
-        let mensagem = 'Erro desconhecido'
+        console.error('Erro ao cadastrar participante:', error.message);
 
         if (error.message.includes('participantes_do_evento_id_usuario_fkey')) {
-            mensagem = 'Usuario não existe'
-            return res.status(404).json({ error: mensagem })
-        }
-        if (error.message.includes('participantes_do_evento_id_evento_fkey')) {
-            mensagem = 'Evento não existe'
-            return res.status(404).json({ error: mensagem })
+            return res.status(404).json({ error: 'Usuário não existe' });
         }
 
-        return res.status(500).json({ error: error.message })
-        console.error('Erro ao cadastrar participantes', error.message);
-        // return res.status(500).json({ error: 'Erro ao cadastrar participantes'+ error.message })
+        if (error.message.includes('participantes_do_evento_id_evento_fkey')) {
+            return res.status(404).json({ error: 'Evento não existe' });
+        }
+
+        return res.status(500).json({ error: error.message });
     }
 })
 

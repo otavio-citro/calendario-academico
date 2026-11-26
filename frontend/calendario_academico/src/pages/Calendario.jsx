@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
-import { buscarCalendarios, buscarEventos } from "../Utils"
+import { buscarCalendarios, buscarEventos, atualizarEvento } from "../Utils"
 import FormularioEvento from "../components/FormularioEvento"
 export default function Calendario() {
+    const usuarioLogado = JSON.parse(localStorage.getItem("UsuarioLogado"))
+    const perfil = usuarioLogado?.usuario?.perfil?.toLowerCase()
+    const ehInstrutor = perfil === "instrutor"
     const [calendario, setCalendario] = useState([]);
     const [eventos, setEventos] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -121,7 +124,18 @@ export default function Calendario() {
 
     async function atualizarEventos() {
         const dadosEventos = await buscarEventos()
-        setEventos(dadosEventos)
+
+        console.log("Resposta de buscarEventos:", dadosEventos)
+        console.log("É um array?", Array.isArray(dadosEventos))
+
+        if (Array.isArray(dadosEventos)) {
+            setEventos(dadosEventos)
+        } else if (Array.isArray(dadosEventos?.eventos)) {
+            setEventos(dadosEventos.eventos)
+        } else {
+            console.error("A API não retornou uma lista de eventos:", dadosEventos)
+            setEventos([])
+        }
     }
 
     useEffect(() => {
@@ -147,7 +161,7 @@ export default function Calendario() {
         return (
             <div className="flex flex-col justify-center items-center w-full min-h-screen gap-2">
                 <img
-                    src="https://i.giphy.com/wq1I3ILdsvYJub8Rwx.webp" alt="livro abrindo"
+                    src="https://cdn.pixabay.com/animation/2023/11/30/10/11/10-11-02-622_512.gif" alt="carregando" className="w-16 h-16"
                 />
                 <p className="select-none">Carregando...</p>
             </div>
@@ -170,233 +184,268 @@ export default function Calendario() {
     return (
         <div className="w-full max-w-[1600px] mx-auto p-3 select-none h-screen flex flex-col box-border">
 
-    {/* CABEÇALHO */}
-    <div className="flex items-center justify-between mb-3 shrink-0">
+            {/* CABEÇALHO */}
+            <div className="flex items-center justify-between mb-3 shrink-0">
 
-        <button
-            onClick={() => mudarSemana(-1)}
-            className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-gray-700"
-        >
-            &lt;
-        </button>
+                <button
+                    onClick={() => mudarSemana(-1)}
+                    className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-gray-700"
+                >
+                    &lt;
+                </button>
 
-        <h2 className="text-lg font-bold text-gray-800 capitalize">
-            Semana de {formatarData(segunda)} - {formatarData(sexta)}
-        </h2>
+                <h2 className="text-lg font-bold text-gray-800 capitalize">
+                    Semana de {formatarData(segunda)} - {formatarData(sexta)}
+                </h2>
 
-        <button
-            onClick={() => mudarSemana(1)}
-            className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-gray-700"
-        >
-            &gt;
-        </button>
+                <button
+                    onClick={() => mudarSemana(1)}
+                    className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-gray-700"
+                >
+                    &gt;
+                </button>
 
-    </div>
-
-
-    {/* CALENDÁRIO */}
-    <div className="flex-1 min-h-0 flex flex-col border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
-
-        {/* DIAS */}
-        <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] bg-gray-50 shrink-0">
-
-            <div className="px-2 py-2 border-r border-b text-xs font-semibold text-gray-500 flex items-center justify-center">
-                Horário
             </div>
 
-            {dias.map((dia, index) => (
-                <div
-                    key={dia.numero}
-                    className="px-2 py-2 border-r border-b text-center last:border-r-0"
-                >
-                    <p className="text-xs text-gray-500 leading-tight">
-                        {dia.nome}
-                    </p>
 
-                    <p className="font-bold text-sm leading-tight">
-                        {datasSemana[index].getDate()}
-                    </p>
-                </div>
-            ))}
+            {/* CALENDÁRIO */}
+            <div className="flex-1 min-h-0 flex flex-col border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
 
-        </div>
+                {/* DIAS */}
+                <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] bg-gray-50 shrink-0">
 
-
-        <div className="flex-1 min-h-0 grid grid-cols-[64px_repeat(5,minmax(0,1fr))]">
-
-            {/* HORÁRIOS */}
-            <div className="relative flex flex-col min-h-0">
-
-                {horarios.map((horario, index) => (
-                    <div
-                        key={horario}
-                        className="flex-1 min-h-0 border-r border-b px-2 pt-1 text-xs text-gray-500 text-center"
-                    >
-                        {horario}
+                    <div className="px-2 py-2 border-r border-b text-xs font-semibold text-gray-500 flex items-center justify-center">
+                        Horário
                     </div>
-                ))}
 
-            </div>
-
-
-            {/* DIAS */}
-            {dias.map((dia, index) => (
-
-                <div
-                    key={dia.numero}
-                    className="relative h-full min-h-0 border-r border-b last:border-r-0"
-                >
-
-                    {/* LINHAS DOS HORÁRIOS */}
-                    {horarios.map((horario, indexHorario) => (
+                    {dias.map((dia, index) => (
                         <div
-                            key={horario}
-                            className="absolute left-0 right-0 border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
-                            style={{
-                                top: `${(indexHorario * 100) / horarios.length}%`,
-                                height: `${100 / horarios.length}%`
-                            }}
-                            onClick={() => {
-                                setDiaSelecionado({
-                                    ...dia,
-                                    data: datasSemana[index]
-                                })
-                                setHorarioSelecionado(horario)
-                                setEventoSelecionado(null)
-                                setMostrarFormulario(true)
-                            }}
-                        />
+                            key={dia.numero}
+                            className="px-2 py-2 border-r border-b text-center last:border-r-0"
+                        >
+                            <p className="text-xs text-gray-500 leading-tight">
+                                {dia.nome}
+                            </p>
+
+                            <p className="font-bold text-sm leading-tight">
+                                {datasSemana[index].getDate()}
+                            </p>
+                        </div>
                     ))}
 
-
-                    {/* EVENTOS */}
-                    {eventos
-                        .filter(evento => eventoDoDia(evento, dia.numero))
-                        .filter(evento => eventoNaSemana(evento))
-                        .map(evento => {
-
-                            const inicio = pegarHorario(evento.inicio)
-                            const fim = pegarHorario(evento.fim)
-
-                            const horaInicio = horarioParaMinutos(inicio)
-                            const horaFim = horarioParaMinutos(fim)
-
-                            const horaBase = horarioParaMinutos("08:00")
-
-                            // posição e altura em % da coluna (cabe em qualquer tela)
-                            const totalMinutos = horarios.length * 60
-
-                            const top =
-                                ((horaInicio - horaBase) / totalMinutos) * 100
-
-                            const altura = 100 / horarios.length
-
-
-
-                            const eventosDoMesmoHorario = eventos.filter(outroEvento => {
-
-                                if (!eventoDoDia(outroEvento, dia.numero)) {
-                                    return false
-                                }
-
-                                if (!eventoNaSemana(outroEvento)) {
-                                    return false
-                                }
-
-                                const outroInicio =
-                                    pegarHorario(outroEvento.inicio)
-
-                                const outroFim =
-                                    pegarHorario(outroEvento.fim)
-
-                                const outroInicioMinutos =
-                                    horarioParaMinutos(outroInicio)
-
-                                const outroFimMinutos =
-                                    horarioParaMinutos(outroFim)
-
-                                return (
-                                    horaInicio < outroFimMinutos &&
-                                    horaFim > outroInicioMinutos
-                                )
-                            })
-
-
-                            const indice =
-                                eventosDoMesmoHorario.findIndex(
-                                    outroEvento =>
-                                        outroEvento.id_evento === evento.id_evento
-                                )
-
-
-                            const espaco = 2
-
-                            const largura =
-                                100 / eventosDoMesmoHorario.length - espaco
-
-                            const esquerda =
-                                indice * (100 / eventosDoMesmoHorario.length) + espaco / 2
-
-
-                            return (
-                                <div
-                                    key={evento.id_evento}
-                                    className={
-                                        evento.bloqueado
-                                            ? "z-10 absolute rounded-md bg-neutral-200 border-l-4 border-neutral-500 px-1.5 py-1 overflow-hidden cursor-not-allowed shadow-sm"
-                                            : "z-10 absolute rounded-md bg-blue-100 border-l-4 border-blue-500 px-1.5 py-1 overflow-hidden cursor-pointer hover:bg-blue-200 transition-colors shadow-sm"
-                                    }
-                                    style={{
-                                        top: `${top}%`,
-                                        height: `calc(${altura}% - 2px)`,
-                                        width: `${largura}%`,
-                                        left: `${esquerda}%`
-                                    }}
-                                    onClick={(e) => {
-                                        e.stopPropagation()
-
-                                        if (evento.bloqueado) {
-                                            alert("Este evento está bloqueado e não pode ser alterado.")
-                                            return
-                                        }
-
-                                        setEventoSelecionado(evento)
-                                        setMostrarFormulario(true)
-                                    }}
-                                >
-
-                                    <p className={evento.bloqueado ? "font-semibold text-neutral-600 text-xs leading-tight truncate" : "font-semibold text-blue-900 text-xs leading-tight truncate"}>
-                                        {evento.titulo}  {evento.bloqueado && (
-                                            <span title="Evento bloqueado">
-                                               -🔒
-                                            </span>
-                                        )}
-                                    </p>
-
-                                    <p className={evento.bloqueado ? "text-[11px] leading-tight text-neutral-600" : "font-semibold text-blue-900 text-[11px] leading-tight"}>
-                                        {inicio} - {fim}
-                                    </p>
-
-                                    {evento.nome_disciplina && (
-                                        <p className="text-[11px] leading-tight text-gray-600 truncate">
-                                            {evento.nome_disciplina}
-                                        </p>
-                                    )}
-
-                                </div>
-                            )
-                        })}
-
                 </div>
 
-            ))}
 
-        </div>
-    </div>
-                    
+                <div className="flex-1 min-h-0 grid grid-cols-[64px_repeat(5,minmax(0,1fr))]">
 
-               
-            {mostrarFormulario && (
+                    {/* HORÁRIOS */}
+                    <div className="relative flex flex-col min-h-0">
+
+                        {horarios.map((horario, index) => (
+                            <div
+                                key={horario}
+                                className="flex-1 min-h-0 border-r border-b px-2 pt-1 text-xs text-gray-500 text-center"
+                            >
+                                {horario}
+                            </div>
+                        ))}
+
+                    </div>
+
+
+                    {/* DIAS */}
+                    {dias.map((dia, index) => (
+
+                        <div
+                            key={dia.numero}
+                            className="relative h-full min-h-0 border-r border-b last:border-r-0"
+                        >
+
+                            {/* LINHAS DOS HORÁRIOS */}
+                            {horarios.map((horario, indexHorario) => (
+                                <div
+                                    key={horario}
+                                    className="absolute left-0 right-0 border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
+                                    style={{
+                                        top: `${(indexHorario * 100) / horarios.length}%`,
+                                        height: `${100 / horarios.length}%`
+                                    }}
+                                    onClick={() => {
+                                        if (!ehInstrutor) return
+
+                                        setDiaSelecionado({
+                                            ...dia,
+                                            data: datasSemana[index]
+                                        })
+                                        setHorarioSelecionado(horario)
+                                        setEventoSelecionado(null)
+                                        setMostrarFormulario(true)
+                                    }}
+                                />
+                            ))}
+
+
+                            {/* EVENTOS */}
+                            {eventos
+                                .filter(evento => eventoDoDia(evento, dia.numero))
+                                .filter(evento => eventoNaSemana(evento))
+                                .map(evento => {
+
+                                    const inicio = pegarHorario(evento.inicio)
+                                    const fim = pegarHorario(evento.fim)
+
+                                    const horaInicio = horarioParaMinutos(inicio)
+                                    const horaFim = horarioParaMinutos(fim)
+
+                                    const horaBase = horarioParaMinutos("08:00")
+
+                                    // posição e altura em % da coluna (cabe em qualquer tela)
+                                    const totalMinutos = horarios.length * 60
+
+                                    const top =
+                                        ((horaInicio - horaBase) / totalMinutos) * 100
+
+                                    const altura = 100 / horarios.length
+
+
+
+                                    const eventosDoMesmoHorario = eventos.filter(outroEvento => {
+
+                                        if (!eventoDoDia(outroEvento, dia.numero)) {
+                                            return false
+                                        }
+
+                                        if (!eventoNaSemana(outroEvento)) {
+                                            return false
+                                        }
+
+                                        const outroInicio =
+                                            pegarHorario(outroEvento.inicio)
+
+                                        const outroFim =
+                                            pegarHorario(outroEvento.fim)
+
+                                        const outroInicioMinutos =
+                                            horarioParaMinutos(outroInicio)
+
+                                        const outroFimMinutos =
+                                            horarioParaMinutos(outroFim)
+
+                                        return (
+                                            horaInicio < outroFimMinutos &&
+                                            horaFim > outroInicioMinutos
+                                        )
+                                    })
+
+
+                                    const indice =
+                                        eventosDoMesmoHorario.findIndex(
+                                            outroEvento =>
+                                                outroEvento.id_evento === evento.id_evento
+                                        )
+
+
+                                    const espaco = 2
+
+                                    const largura =
+                                        100 / eventosDoMesmoHorario.length - espaco
+
+                                    const esquerda =
+                                        indice * (100 / eventosDoMesmoHorario.length) + espaco / 2
+
+
+                                    return (
+                                        <div
+                                            key={evento.id_evento}
+                                            className={
+                                                evento.bloqueado
+                                                    ? "z-10 absolute rounded-md bg-neutral-200 border-l-4 border-neutral-500 px-1.5 py-1 overflow-hidden cursor-not-allowed shadow-sm"
+                                                    : "z-10 absolute rounded-md bg-blue-100 border-l-4 border-blue-500 px-1.5 py-1 overflow-hidden cursor-pointer hover:bg-blue-200 transition-colors shadow-sm"
+                                            }
+                                            style={{
+                                                top: `${top}%`,
+                                                height: `calc(${altura}% - 2px)`,
+                                                width: `${largura}%`,
+                                                left: `${esquerda}%`
+                                            }}
+                                            onClick={(e) => {
+                                                e.stopPropagation()
+
+                                                if (evento.bloqueado || !ehInstrutor) {
+                                                    // alert("Este evento está bloqueado e não pode ser alterado.")
+                                                    return
+                                                }
+
+                                                setEventoSelecionado(evento)
+                                                setMostrarFormulario(true)
+                                            }}
+                                            onDoubleClick={async (e) => {
+                                                e.stopPropagation()
+
+                                                if (!evento.bloqueado) return
+
+                                                const converterData = (data) => {
+                                                    const [dia, mes, ano, hora] = data.split(/[/ ]/)
+
+                                                    return `${ano}-${mes}-${dia} ${hora}:00`
+                                                }
+
+                                                const dadosEvento = {
+                                                    titulo: evento.titulo,
+                                                    tipo: evento.tipo,
+                                                    inicio: converterData(evento.inicio),
+                                                    fim: converterData(evento.fim),
+                                                    id_calendario: evento.id_calendario,
+                                                    id_disciplina: evento.id_disciplina,
+                                                    bloqueado: false
+                                                }
+
+                                                console.log("Dados enviados:", dadosEvento)
+
+                                                const resposta = await atualizarEvento(evento.id_evento, dadosEvento)
+
+                                                console.log("Resposta da API:", resposta)
+
+                                                if (resposta.ok) {
+                                                    await atualizarEventos()
+                                                } else {
+                                                    alert(resposta.dados?.message || "Erro ao desbloquear evento")
+                                                }
+                                            }}
+                                        >
+
+                                            <p className={evento.bloqueado ? "font-semibold text-neutral-600 text-xs leading-tight truncate" : "font-semibold text-blue-900 text-xs leading-tight truncate"}>
+                                                {evento.titulo}  {evento.bloqueado && (
+                                                    <span title="Evento bloqueado">
+                                                        -🔒
+                                                    </span>
+                                                )}
+                                            </p>
+
+                                            <p className={evento.bloqueado ? "text-[11px] leading-tight text-neutral-600" : "font-semibold text-blue-900 text-[11px] leading-tight"}>
+                                                {inicio} - {fim}
+                                            </p>
+
+                                            {evento.nome_disciplina && (
+                                                <p className="text-[11px] leading-tight text-gray-600 truncate">
+                                                    {evento.nome_disciplina}
+                                                </p>
+                                            )}
+
+                                        </div>
+                                    )
+                                })}
+
+                        </div>
+
+                    ))}
+
+                </div>
+            </div>
+
+
+
+            {ehInstrutor && mostrarFormulario && (
                 <FormularioEvento
                     dia={diaSelecionado}
                     horario={horarioSelecionado}

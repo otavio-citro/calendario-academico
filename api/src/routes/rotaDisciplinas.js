@@ -1,7 +1,7 @@
-import express, { Router } from "express";
+import { Router } from "express";
 import { BD } from "../../db.js";
-import { autenticarToken } from '../middlewares/autenticacao.js'
-import jwt from "jsonwebtoken";
+import { autenticarToken, exigirPerfil  } from '../middlewares/autenticacao.js'
+
 
 const router = Router();
 
@@ -31,7 +31,7 @@ router.get('/disciplinas', autenticarToken, async (req, res) => {
 })
 
 //Endpoint seguro contra sql Injection
-router.post('/disciplinas', autenticarToken, async (req, res) => {
+router.post('/disciplinas', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { nome, carga_horaria, data_inicio, data_fim, id_turma, id_instrutor } = req.body;
 
     if (!nome || !carga_horaria || !data_inicio || !data_fim || !id_turma || !id_instrutor) {
@@ -91,7 +91,7 @@ router.post('/disciplinas', autenticarToken, async (req, res) => {
 
 // endpoint para atualizar um unico usuário
 // recebendo o parametro pelo id e buscando o disciplina
-router.put('/disciplinas/:id_disciplina', autenticarToken, async (req, res) => {
+router.put('/disciplinas/:id_disciplina', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     // Id recebido via parametro
     const { id_disciplina } = req.params;
 
@@ -115,7 +115,7 @@ router.put('/disciplinas/:id_disciplina', autenticarToken, async (req, res) => {
     }
 })
 
-router.delete('/disciplinas/:id_disciplina', autenticarToken, async (req, res) => {
+router.delete('/disciplinas/:id_disciplina', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { id_disciplina } = req.params;
     try {
         const verificardisciplina = await BD.query(`SELECT * FROM disciplinas

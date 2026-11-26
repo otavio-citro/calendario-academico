@@ -1,47 +1,90 @@
 import express, { Router } from "express";
 import { BD } from "../../db.js";
 import { autenticarToken } from '../middlewares/autenticacao.js'
-import jwt from "jsonwebtoken";
+
 
 const router = Router();
 
 //Criando o endpoint para listar todos as turmas
+
 router.get('/eventos', autenticarToken, async (req, res) => {
     try {
-        //cria uma variavel para enviar o comando sql
-        const query = `SELECT
-      e.id_evento,
-      e.titulo,
-      e.tipo,
-      TO_CHAR(e.inicio, 'DD/MM/YYYY HH24:MI') AS inicio,
-      TO_CHAR(e.fim, 'DD/MM/YYYY HH24:MI') AS fim,
-      e.id_calendario,
-      e.id_disciplina,
-      d.nome AS nome_disciplina,
-      e.criado_por,
-      e.bloqueado,
-      e.nome_recorrencia,
-      e.frequencia_recorrencia
-      FROM eventos e
-      LEFT JOIN disciplinas d
-      ON e.id_disciplina = d.id_disciplina
-        `
-        
-        //cria uma variavel para receber o retorno do sql
-        const eventos = await BD.query(query);
+        let query;
+        let valores = [];
 
-        //retorno para a pagina, o json com os dados 
-        //buscados do sql
-        return res.status(200).json(eventos.rows);//200 ok
+        if (req.usuario.perfil === 'instrutor') {
+            query = `
+                SELECT
+                    e.id_evento,
+                    e.titulo,
+                    e.tipo,
+                    TO_CHAR(e.inicio, 'DD/MM/YYYY HH24:MI') AS inicio,
+                    TO_CHAR(e.fim, 'DD/MM/YYYY HH24:MI') AS fim,
+                    e.id_calendario,
+                    e.id_disciplina,
+                    d.nome AS nome_disciplina,
+                    e.criado_por,
+                    e.bloqueado
+                FROM eventos e
+                LEFT JOIN disciplinas d
+                    ON e.id_disciplina = d.id_disciplina
+            `;
+        } else {
+
+            query = `
+    SELECT
+        e.id_evento,
+        e.titulo,
+        e.tipo,
+        TO_CHAR(e.inicio, 'DD/MM/YYYY HH24:MI') AS inicio,
+        TO_CHAR(e.fim, 'DD/MM/YYYY HH24:MI') AS fim,
+        e.id_calendario,
+        e.id_disciplina,
+        d.nome AS nome_disciplina,
+        e.criado_por,
+        e.bloqueado
+    FROM eventos e
+    LEFT JOIN disciplinas d
+        ON e.id_disciplina = d.id_disciplina
+    WHERE e.id_calendario IN (
+        SELECT c.id_calendario
+        FROM calendarios c
+        WHERE c.id_usuario = $1
+        OR c.id_turma IN (
+            SELECT tu.id_turma
+            FROM turmas_usuarios tu
+            WHERE tu.id_usuario = $1
+        )
+    )
+    OR EXISTS (
+        SELECT 1
+        FROM participantes_do_evento pe
+        WHERE pe.id_evento = e.id_evento
+        AND pe.id_usuario = $1
+    )
+`;
+
+            valores = [req.usuario.id_usuario];
+
+        }
+
+        const eventos = await BD.query(query, valores);
+
+        return res.status(200).json(eventos.rows);
+
     } catch (error) {
         console.error('Erro ao listar eventos', error.message);
-        return res.status(500).json({ error: 'Erro ao listar eventos' + error.message })
+
+        return res.status(500).json({
+            error: 'Erro ao listar eventos ' + error.message
+        });
     }
-})
+});
+
 
 //Endpoint seguro contra sql Injection
 router.post('/eventos', autenticarToken, async (req, res) => {
-    const { titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado, nome_recorrencia, frequencia_recorrencia } = req.body;
+    const { titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado } = req.body;
 
     if (!titulo || !tipo || !inicio || !fim || !id_calendario) {
         return res.status(400).json({
@@ -75,14 +118,14 @@ router.post('/eventos', autenticarToken, async (req, res) => {
 
     try {
         const criado_por = req.usuario.id_usuario;
-        const comando = `INSERT INTO eventos(titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado, nome_recorrencia, frequencia_recorrencia) VALUES($1, $2, $3, $4 , $5, $6, $7, $8, $9, $10) RETURNING id_evento`
-        const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado, nome_recorrencia, frequencia_recorrencia];
-       const resultado = await BD.query(comando, valores)
+        const comando = `INSERT INTO eventos(titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado) VALUES($1, $2, $3, $4 , $5, $6, $7, $8) RETURNING id_evento`
+        const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado];
+        const resultado = await BD.query(comando, valores)
         console.log(comando, valores);
 
         return res.status(201).json({
-           "message": "Evento cadastrado com sucesso",
-           "id_evento": resultado.rows[0].id_evento
+            "message": "Evento cadastrado com sucesso",
+            "id_evento": resultado.rows[0].id_evento
         });
     } catch (error) {
         let mensagem = 'Erro desconhecido'
@@ -106,24 +149,20 @@ router.post('/eventos', autenticarToken, async (req, res) => {
 
 // endpoint para atualizar um unico usuário
 // recebendo o parametro pelo id e buscando o turma
+
 router.put('/eventos/:id_evento', autenticarToken, async (req, res) => {
-    // Id recebido via parametro
     const { id_evento } = req.params;
 
-    // Dados do turma recebido via Corpo da página
-    const { titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado, nome_recorrencia, frequencia_recorrencia } = req.body;
-    try {
-        //Verificar se o turma existe
-        const verificarevento = await BD.query(`SELECT * FROM eventos
-            WHERE id_evento = $1`, [id_evento])
-        if (verificarevento.rows.length === 0) {
-            return res.status(404).json({ message: 'evento não encontrado' })
-        }
+    const { titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado } = req.body;
 
-        if (verificarevento.rows[0].bloqueado) {
-            return res.status(400).json({
-                message: 'Evento bloqueado não pode ser alterado'
-            })
+    try {
+        const verificarevento = await BD.query(`
+            SELECT * FROM eventos
+            WHERE id_evento = $1
+        `, [id_evento]);
+
+        if (verificarevento.rows.length === 0) {
+            return res.status(404).json({ message: 'evento não encontrado' });
         }
 
         if (req.usuario.perfil !== 'instrutor') {
@@ -132,19 +171,40 @@ router.put('/eventos/:id_evento', autenticarToken, async (req, res) => {
             });
         }
 
-        // Atualiza todos os campos da tabela(PUT Substituição completa)
-        const comando = `UPDATE eventos SET titulo = $1, tipo = $2, inicio = $3, fim = $4, id_calendario = $5, id_disciplina = $6, bloqueado = $7, nome_recorrencia = $8, frequencia_recorrencia = $9 WHERE
-        id_evento = $10`;
-        const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, bloqueado, nome_recorrencia, frequencia_recorrencia, id_evento];
+        if (verificarevento.rows[0].bloqueado && bloqueado !== false) {
+            return res.status(400).json({
+                message: 'Evento bloqueado não pode ser alterado'
+            });
+        }
+
+        const comando = `
+            UPDATE eventos
+            SET titulo = $1,
+                tipo = $2,
+                inicio = $3,
+                fim = $4,
+                id_calendario = $5,
+                id_disciplina = $6,
+                bloqueado = $7
+            WHERE id_evento = $8
+        `;
+
+        const valores = [
+            titulo, tipo, inicio, fim,
+            id_calendario, id_disciplina, bloqueado, id_evento
+        ];
+
         await BD.query(comando, valores);
 
-        
         return res.status(200).json('evento foi atualizado!');
     } catch (error) {
         console.error('Erro ao atualizar evento', error.message);
-        return res.status(500).json({ error: 'Erro ao atualizar evento' + error.message })
+        return res.status(500).json({
+            error: 'Erro ao atualizar evento ' + error.message
+        });
     }
-})
+});
+
 
 router.delete('/eventos/:id_evento', autenticarToken, async (req, res) => {
     const { id_evento } = req.params;

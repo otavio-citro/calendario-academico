@@ -48,6 +48,104 @@ export async function buscarCalendarios() {
     }
 }
 
+export async function adicionarCalendario(calendario) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(`${enredecoServidor}/calendarios`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(calendario)
+        })
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao adicionar calendário:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function atualizarCalendario(id_calendario, calendario) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/calendarios/${id_calendario}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(calendario)
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao atualizar calendário:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+export async function excluirCalendario(id_calendario) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/calendarios/${id_calendario}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao excluir calendário:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+
 export async function buscarEventos() {
     try {
         const token = obterToken()
@@ -159,7 +257,8 @@ export async function buscarDisciplinas() {
     }
 }
 
-export async function adicionarDisciplinas(id_disciplina) {
+
+export async function adicionarDisciplinas(disciplina) {
     try {
         const token = obterToken()
 
@@ -169,9 +268,7 @@ export async function adicionarDisciplinas(id_disciplina) {
                 "Content-Type": "application/json",
                 Authorization: `Bearer ${token}`
             },
-            body: JSON.stringify({
-                id_disciplina
-            })
+            body: JSON.stringify(disciplina)
         })
 
         const dados = await resposta.json()
@@ -191,6 +288,7 @@ export async function adicionarDisciplinas(id_disciplina) {
         }
     }
 }
+
 
 export async function atualizarDisciplinas(id_disciplina, disciplina) {
     try {
