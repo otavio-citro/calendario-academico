@@ -55,7 +55,7 @@ const Cadastro = () => {
                 throw new Error('Erro ao adicionar usuários')
             }
 
-            navigate('/login')
+            navigate('/')
             buscarDados()
             limparCampos()
 
@@ -163,7 +163,9 @@ const Cadastro = () => {
                             value={perfil}
                             onChange={(e) => setPerfil(e.target.value)}
                         >
-                            <option value="">Selecione</option>
+                            <option value="" disabled selected>
+                                Selecione
+                            </option>
                             <option value="aprendiz">Aprendiz</option>
                             <option value="instrutor">Instrutor</option>
                         </select>

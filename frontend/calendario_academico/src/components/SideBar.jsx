@@ -4,15 +4,26 @@ import { useNavigate } from 'react-router-dom'
 
 export default function Sidebar() {
     const navigate = useNavigate()
+
     const [calendariosAberto, setCalendariosAberto] = useState(true)
     const [selecionado, setSelecionado] = useState('painel')
 
+    const usuarioLogado = JSON.parse(
+        localStorage.getItem('UsuarioLogado') || '{}'
+    )
+
+    const perfil = usuarioLogado?.usuario?.perfil?.toLowerCase()
+    const ehInstrutor = perfil === 'instrutor'
+
     const itens = [
-        { id: 'painel', nome: 'Painel', icone: '▦', rota: '/' },
         { id: 'disciplinas', nome: 'Disciplinas', icone: '▤', rota: '/disciplinas' },
-        { id: 'aprendizes', nome: 'Aprendizes e participantes', icone: '♟', rota: '/aprendizes' },
-        { id: 'disponibilidade', nome: 'Disponibilidade', icone: '◷', rota: '/disponibilidade' },
-        { id: 'relatorios', nome: 'Relatórios', icone: '▥', rota: '/relatorios' },
+
+        ...(ehInstrutor ? [
+            { id: 'gerenciar-turmas', nome: 'Gerenciar turmas', icone: '▦', rota: '/gerenciar-turmas' },
+            { id: 'aprendizes', nome: 'Aprendizes e participantes', icone: '♟', rota: '/aprendizes' },
+            { id: 'disponibilidade', nome: 'Disponibilidade', icone: '◷', rota: '/disponibilidade' },
+            { id: 'relatorios', nome: 'Relatórios', icone: '▥', rota: '/relatorios' },
+        ] : [])
     ]
 
     function navegar(id, rota) {
@@ -68,28 +79,32 @@ export default function Sidebar() {
                             <span>Calendário da turma</span>
                         </button>
 
-                        <button
-                            onClick={() => navegar('calendario-aluno', '/calendario-aluno')}
-                            className={classeItem('calendario-aluno')}
-                        >
-                            <span>♟</span>
-                            <span>Calendário do aluno</span>
-                        </button>
+                        {ehInstrutor && (
+                            <>
+                                <button
+                                    onClick={() => navegar('calendario-aluno', '/calendario-aluno')}
+                                    className={classeItem('calendario-aluno')}
+                                >
+                                    <span>♟</span>
+                                    <span>Calendário do aluno</span>
+                                </button>
 
-                        <button
-                            onClick={() => navegar('gerenciar-calendarios', '/gerenciar-calendarios')}
-                            className={classeItem('gerenciar-calendarios')}
-                        >
-                            <span>⚙</span>
-                            <span>Gerenciar calendários</span>
-                        </button>
+                                <button
+                                    onClick={() => navegar('gerenciar-calendarios', '/gerenciar-calendarios')}
+                                    className={classeItem('gerenciar-calendarios')}
+                                >
+                                    <span>⚙</span>
+                                    <span>Gerenciar calendários</span>
+                                </button>
+                            </>
+                        )}
 
                     </div>
                 )}
 
                 <div className="my-2 border-t border-white/10" />
 
-                {itens.slice(1).map((item) => (
+                {itens.map((item) => (
                     <button
                         key={item.id}
                         onClick={() => navegar(item.id, item.rota)}

@@ -465,6 +465,75 @@ export async function buscarTurmasUsuarios() {
 
 }
 
+
+export async function adicionarTurmaUsuario(id_usuario, id_turma) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(`${enredecoServidor}/turmasUsuarios`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                id_usuario,
+                id_turma
+            })
+        })
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao adicionar aprendiz à turma:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+
+export async function excluirTurmaUsuario(id_turma_usuario) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/turmasUsuarios/${id_turma_usuario}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao remover aprendiz da turma:", error)
+
+        return {
+            status: 500,
+            dados: null,
+            ok: false
+        }
+    }
+}
+
+
 export async function buscarTurmas() {
     
     try {
@@ -487,4 +556,88 @@ export async function buscarTurmas() {
 
 
 }
+
+
+export async function adicionarTurma(turma) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(`${enredecoServidor}/turmas`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(turma)
+        })
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao cadastrar turma:", error)
+        return { status: 500, dados: null, ok: false }
+    }
+}
+
+export async function atualizarTurma(id_turma, turma) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/turmas/${id_turma}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(turma)
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao atualizar turma:", error)
+        return { status: 500, dados: null, ok: false }
+    }
+}
+
+export async function excluirTurma(id_turma) {
+    try {
+        const token = obterToken()
+
+        const resposta = await fetch(
+            `${enredecoServidor}/turmas/${id_turma}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        )
+
+        const dados = await resposta.json()
+
+        return {
+            status: resposta.status,
+            dados,
+            ok: resposta.ok
+        }
+    } catch (error) {
+        console.error("Erro ao excluir turma:", error)
+        return { status: 500, dados: null, ok: false }
+    }
+}
+
 

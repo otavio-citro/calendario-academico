@@ -294,14 +294,14 @@ export default function GerenciarCalendarios() {
 
                                         <button
                                             onClick={() => editarCalendario(calendario)}
-                                            className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600"
+                                            className="rounded-lg bg-[#0D1B34] px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-800"
                                         >
                                             Editar
                                         </button>
 
                                         <button
                                             onClick={() => removerCalendario(calendario.id_calendario)}
-                                            className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+                                            className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                                         >
                                             Excluir
                                         </button>

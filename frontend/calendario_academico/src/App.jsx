@@ -7,6 +7,8 @@ import Cadastro from "./pages/Cadastro"
 import RotaPrivada from "./components/RotaPrivada"
 import Disciplina from "./pages/Disciplina"
 import GerenciarCalendarios from "./pages/GerenciarCalendarios"
+import Aprendizes from "./pages/Aprendizes"
+import GerenciarTurmas from "./pages/GerenciarTurmas"
 
 function App() {
     return (
@@ -40,6 +42,24 @@ function App() {
                     element={
                         <RotaPrivada perfisPermitidos={["instrutor"]}>
                             <GerenciarCalendarios />
+                        </RotaPrivada>
+                    }
+                />
+
+                <Route
+                    path="/aprendizes"
+                    element={
+                        <RotaPrivada perfisPermitidos={["instrutor"]}>
+                            <Aprendizes />
+                        </RotaPrivada>
+                    }
+                />
+
+                <Route
+                    path="/gerenciar-turmas"
+                    element={
+                        <RotaPrivada perfisPermitidos={["instrutor"]}>
+                            <GerenciarTurmas />
                         </RotaPrivada>
                     }
                 />

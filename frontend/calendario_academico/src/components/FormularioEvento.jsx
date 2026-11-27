@@ -69,7 +69,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     }
 
     async function criarEvento() {
-        if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
+        if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim() || !disciplinaSelecionada) {
             alert("Digite todos os campos para criar um novo evento")
             return
         }
@@ -165,7 +165,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
 
     async function editarEvento() {
-        if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim()) {
+        if (!titulo.trim() || !horaInicio.trim() || !data.trim() || !horaFim.trim() || !disciplinaSelecionada) {
             alert("Digite todos os campos obrigatórios.");
             return;
         }

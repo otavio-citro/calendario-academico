@@ -1,7 +1,7 @@
-import express, { Router } from "express";
+import { Router } from "express";
 import { BD } from "../../db.js";
-import { autenticarToken } from '../middlewares/autenticacao.js'
-import jwt from "jsonwebtoken";
+import { autenticarToken, exigirPerfil } from '../middlewares/autenticacao.js'
+
 
 const router = Router();
 
@@ -9,16 +9,20 @@ const router = Router();
 router.get('/turmasUsuarios', autenticarToken, async (req, res) => {
     try {
         //cria uma variavel para enviar o comando sql
-        const query = `SELECT
+        const query = `
+    SELECT
         tu.id_turma_usuario,
-        t.nome as nome_turma,
-        t.descricao as descricao,
-        t.codigo_turma as codigo_turma,
-        u.nome as nome_usuario
-        FROM turmas_usuarios tu
-        INNER JOIN turmas t ON tu.id_turma = t.id_turma
-        INNER JOIN usuarios u ON tu.id_usuario = u.id_usuario
-        `
+        tu.id_usuario,
+        tu.id_turma,
+        t.nome AS nome_turma,
+        t.descricao AS descricao,
+        t.codigo_turma AS codigo_turma,
+        u.nome AS nome_usuario
+    FROM turmas_usuarios tu
+    INNER JOIN turmas t ON tu.id_turma = t.id_turma
+    INNER JOIN usuarios u ON tu.id_usuario = u.id_usuario
+    ORDER BY t.nome, u.nome
+`
 
         //cria uma variavel para receber o retorno do sql
         const turmas_usuarios = await BD.query(query);
@@ -33,7 +37,7 @@ router.get('/turmasUsuarios', autenticarToken, async (req, res) => {
 })
 
 //Endpoint seguro contra sql Injection
-router.post('/turmasUsuarios', autenticarToken, async (req, res) => {
+router.post('/turmasUsuarios', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { id_usuario, id_turma } = req.body;
 
     if (!id_usuario || !id_turma ) {
@@ -69,7 +73,7 @@ router.post('/turmasUsuarios', autenticarToken, async (req, res) => {
 
 // endpoint para atualizar um unico usuário
 // recebendo o parametro pelo id e buscando o turma
-router.put('/turmasUsuarios/:id_turma_usuario', autenticarToken, async (req, res) => {
+router.put('/turmasUsuarios/:id_turma_usuario', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     // Id recebido via parametro
     const { id_turma_usuario } = req.params;
 
@@ -94,7 +98,7 @@ router.put('/turmasUsuarios/:id_turma_usuario', autenticarToken, async (req, res
     }
 })
 
-router.delete('/turmasUsuarios/:id_turma_usuario', autenticarToken, async (req, res) => {
+router.delete('/turmasUsuarios/:id_turma_usuario', autenticarToken, exigirPerfil('instrutor'), async (req, res) => {
     const { id_turma_usuario } = req.params;
     try {
         const verificarturma_usuario = await BD.query(`SELECT * FROM turmas_usuarios

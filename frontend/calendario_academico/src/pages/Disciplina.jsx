@@ -10,6 +10,9 @@ import {
 } from "../Utils"
 
 export default function Disciplina() {
+    const usuarioLogado = JSON.parse(localStorage.getItem("UsuarioLogado"))
+    const perfil = usuarioLogado?.usuario?.perfil?.toLowerCase()
+    const ehInstrutor = perfil === "instrutor"
     const [disciplinas, setDisciplinas] = useState([])
     const [nome, setNome] = useState("")
     const [cargaHoraria, setCargaHoraria] = useState("")
@@ -163,7 +166,7 @@ export default function Disciplina() {
     const classeInput = "w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-2 focus:ring-cyan-600/20"
 
     return (
-        <div className="min-h-full bg-slate-100 p-4 md:p-7">
+        <div className="min-h-screen w-full bg-slate-100 p-5 md:p-8">
 
             {/* Cabeçalho */}
             <div className="mb-7 overflow-hidden rounded-2xl bg-[#0D1B34] p-6 text-white shadow-lg">
@@ -189,10 +192,10 @@ export default function Disciplina() {
             </div>
 
             {/* Conteúdo */}
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
+            <div className={`grid grid-cols-1 items-start gap-6 ${ ehInstrutor ? 'xl:grid-cols-5' : ' max-w-4xl' }`}>
 
                 {/* Lista de disciplinas */}
-                <section className="xl:col-span-3">
+                <section className={ehInstrutor ? "xl:col-span-3" : "w-full"}>
                     <div className="mb-4 flex items-center justify-between">
                         <div>
                             <h2 className="text-lg font-bold text-[#0D1B34]">
@@ -257,23 +260,25 @@ export default function Disciplina() {
                                         </div>
                                     </div>
 
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => editarDisciplina(disciplina)}
-                                            className="rounded-lg bg-[#0D1B34] px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-800"
-                                        >
-                                            ✎ Editar
-                                        </button>
+                                    {ehInstrutor && (
+                                        <div className="mt-4 flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => editarDisciplina(disciplina)}
+                                                className="rounded-lg bg-[#0D1B34] px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-800"
+                                            >
+                                                ✎ Editar
+                                            </button>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => removerDisciplina(disciplina.id_disciplina)}
-                                            className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
-                                        >
-                                            Excluir
-                                        </button>
-                                    </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => removerDisciplina(disciplina.id_disciplina)}
+                                                className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                                            >
+                                                Excluir
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -281,6 +286,7 @@ export default function Disciplina() {
                 </section>
 
                 {/* Formulário */}
+               {ehInstrutor && ( 
                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
                     <div className="bg-[#0D1B34] p-5 text-white">
                         <h2 className="text-lg font-bold">
@@ -422,6 +428,7 @@ export default function Disciplina() {
                         </div>
                     </form>
                 </section>
+                )}
             </div>
         </div>
     )
