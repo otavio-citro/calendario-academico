@@ -178,12 +178,47 @@ export default function Calendario() {
         return data
     })
 
+    const eventosDoCalendario = eventos.filter(
+        evento =>
+            Number(evento.id_calendario) ===
+            Number(calendarioSelecionado?.id_calendario)
+    )
+
     const sexta = datasSemana[4]
     // console.log("Dia selecionado:", diaSelecionado)
     // console.log("Horário selecionado:", horarioSelecionado)
     return (
         <div className="w-full max-w-[1600px] mx-auto p-3 select-none h-screen flex flex-col box-border">
+            {ehInstrutor && (
+                <div className="mb-3 flex items-center gap-3">
+                    <label className="text-sm font-semibold text-gray-700">
+                        Selecionar calendário:
+                    </label>
 
+                    <select
+                        value={calendarioSelecionado?.id_calendario || ""}
+                        onChange={(e) => {
+                            const selecionado = calendario.find(
+                                item =>
+                                    Number(item.id_calendario) === Number(e.target.value)
+                            )
+
+                            setCalendarioSelecionado(selecionado)
+                        }}
+                        className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                    >
+                        {calendario.map(item => (
+                            <option
+                                key={item.id_calendario}
+                                value={item.id_calendario}
+                            >
+                                {item.nome}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+            
             {/* CABEÇALHO */}
             <div className="flex items-center justify-between mb-3 shrink-0">
 
@@ -286,7 +321,7 @@ export default function Calendario() {
 
 
                             {/* EVENTOS */}
-                            {eventos
+                            {eventosDoCalendario
                                 .filter(evento => eventoDoDia(evento, dia.numero))
                                 .filter(evento => eventoNaSemana(evento))
                                 .map(evento => {
@@ -309,7 +344,7 @@ export default function Calendario() {
 
 
 
-                                    const eventosDoMesmoHorario = eventos.filter(outroEvento => {
+                                    const eventosDoMesmoHorario = eventosDoCalendario.filter(outroEvento => {
 
                                         if (!eventoDoDia(outroEvento, dia.numero)) {
                                             return false

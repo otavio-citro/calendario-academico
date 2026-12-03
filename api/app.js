@@ -7,6 +7,7 @@
     import rotaCalendario from './src/routes/rotaCalendario.js'
     import rotaEventos from './src/routes/rotaEventos.js'
     import rotaParticipantes from './src/routes/rotaParticipantes.js'
+    import rotaDisponibilidade from './src/routes/rotaDisponibilidade.js'
     
     //usando swwager
     import swaggerUi from 'swagger-ui-express'
@@ -48,7 +49,7 @@ app.get('/swagger', (req, res) => {
     app.use(rotaCalendario)
     app.use(rotaEventos)
     app.use(rotaParticipantes)
-    
+    app.use(rotaDisponibilidade)
 
     const porta = 3002
     app.listen(porta, () => {

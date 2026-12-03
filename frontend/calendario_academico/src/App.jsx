@@ -9,6 +9,7 @@ import Disciplina from "./pages/Disciplina"
 import GerenciarCalendarios from "./pages/GerenciarCalendarios"
 import Aprendizes from "./pages/Aprendizes"
 import GerenciarTurmas from "./pages/GerenciarTurmas"
+import Disponibilidade from './pages/Disponibilidade'
 
 function App() {
     return (
@@ -60,6 +61,15 @@ function App() {
                     element={
                         <RotaPrivada perfisPermitidos={["instrutor"]}>
                             <GerenciarTurmas />
+                        </RotaPrivada>
+                    }
+                />
+
+                <Route
+                    path="/disponibilidade"
+                    element={
+                        <RotaPrivada perfisPermitidos={["instrutor"]}>
+                            <Disponibilidade />
                         </RotaPrivada>
                     }
                 />

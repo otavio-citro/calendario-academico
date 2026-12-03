@@ -641,3 +641,74 @@ export async function excluirTurma(id_turma) {
 }
 
 
+
+export async function buscarDisponibilidade() {
+    const resposta = await fetch(`${enredecoServidor}/disponibilidade`, {
+        headers: {
+            Authorization: `Bearer ${obterToken()}`
+        }
+    })
+
+    const dados = await resposta.json()
+
+    return {
+        status: resposta.status,
+        dados,
+        ok: resposta.ok
+    }
+}
+
+export async function adicionarDisponibilidade(disponibilidade) {
+    const resposta = await fetch(`${enredecoServidor}/disponibilidade`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${obterToken()}`
+        },
+        body: JSON.stringify(disponibilidade)
+    })
+
+    const dados = await resposta.json()
+
+    return {
+        status: resposta.status,
+        dados,
+        ok: resposta.ok
+    }
+}
+
+export async function atualizarDisponibilidade(id_disponibilidade, disponibilidade) {
+    const resposta = await fetch(`${enredecoServidor}/disponibilidade/${id_disponibilidade}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${obterToken()}`
+        },
+        body: JSON.stringify(disponibilidade)
+    })
+
+    const dados = await resposta.json()
+
+    return {
+        status: resposta.status,
+        dados,
+        ok: resposta.ok
+    }
+}
+
+export async function excluirDisponibilidade(id_disponibilidade) {
+    const resposta = await fetch(`${enredecoServidor}/disponibilidade/${id_disponibilidade}`, {
+        method: 'DELETE',
+        headers: {
+            Authorization: `Bearer ${obterToken()}`
+        }
+    })
+
+    const dados = await resposta.json()
+
+    return {
+        status: resposta.status,
+        dados,
+        ok: resposta.ok
+    }
+}

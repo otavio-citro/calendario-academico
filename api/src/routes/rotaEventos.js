@@ -5,6 +5,65 @@ import { autenticarToken } from '../middlewares/autenticacao.js'
 
 const router = Router();
 
+async function verificarDisponibilidadeEvento(id_disciplina, inicio, fim, id_instrutor_criador) {
+    let id_instrutor = id_instrutor_criador;
+
+    // Se houver disciplina, identifica o instrutor responsável
+    if (id_disciplina) {
+        const disciplina = await BD.query(
+            `SELECT id_instrutor FROM disciplinas WHERE id_disciplina = $1`,
+            [id_disciplina]
+        );
+
+        if (disciplina.rows.length === 0) {
+            return {
+                valido: false,
+                mensagem: 'Disciplina não encontrada'
+            };
+        }
+
+        id_instrutor = disciplina.rows[0].id_instrutor;
+    }
+
+    if (!id_instrutor) {
+        return {
+            valido: false,
+            mensagem: 'Não foi possível identificar o instrutor do evento'
+        };
+    }
+
+    // Verifica se existe disponibilidade cobrindo todo o evento
+    const resultado = await BD.query(`
+        SELECT EXISTS (
+            SELECT 1
+            FROM disponibilidade_instrutores
+            WHERE id_instrutor = $1
+            AND ativo = TRUE
+            AND dia_semana = CASE EXTRACT(ISODOW FROM $2::timestamp)::INTEGER
+                WHEN 1 THEN 'segunda'
+                WHEN 2 THEN 'terca'
+                WHEN 3 THEN 'quarta'
+                WHEN 4 THEN 'quinta'
+                WHEN 5 THEN 'sexta'
+                WHEN 6 THEN 'sabado'
+                WHEN 7 THEN 'domingo'
+            END
+            AND horario_inicio <= $2::timestamp::time
+            AND horario_fim >= $3::timestamp::time
+            AND $2::timestamp::date = $3::timestamp::date
+        ) AS disponivel
+    `, [id_instrutor, inicio, fim]);
+
+    if (!resultado.rows[0].disponivel) {
+        return {
+            valido: false,
+            mensagem: 'O instrutor não possui disponibilidade cadastrada para esse dia e horário'
+        };
+    }
+
+    return { valido: true };
+}
+
 //Criando o endpoint para listar todos as turmas
 
 router.get('/eventos', autenticarToken, async (req, res) => {
@@ -12,7 +71,66 @@ router.get('/eventos', autenticarToken, async (req, res) => {
         let query;
         let valores = [];
 
-        if (req.usuario.perfil === 'instrutor') {
+        if (req.usuario.perfil === 'instrutor' && req.query.id_usuario) {
+
+            const idUsuario = Number(req.query.id_usuario)
+
+            if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+                return res.status(400).json({
+                    error: 'ID do aprendiz inválido'
+                })
+            }
+
+            const verificarAprendiz = await BD.query(
+                `SELECT id_usuario FROM usuarios
+         WHERE id_usuario = $1
+         AND perfil = 'aprendiz'
+         AND ativo = true`,
+                [idUsuario]
+            )
+
+            if (verificarAprendiz.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Aprendiz não encontrado'
+                })
+            }
+
+            query = `
+        SELECT
+            e.id_evento,
+            e.titulo,
+            e.tipo,
+            TO_CHAR(e.inicio, 'DD/MM/YYYY HH24:MI') AS inicio,
+            TO_CHAR(e.fim, 'DD/MM/YYYY HH24:MI') AS fim,
+            e.id_calendario,
+            e.id_disciplina,
+            d.nome AS nome_disciplina,
+            e.criado_por,
+            e.bloqueado
+        FROM eventos e
+        LEFT JOIN disciplinas d
+            ON e.id_disciplina = d.id_disciplina
+        WHERE e.id_calendario IN (
+            SELECT c.id_calendario
+            FROM calendarios c
+            WHERE c.id_usuario = $1
+            OR c.id_turma IN (
+                SELECT tu.id_turma
+                FROM turmas_usuarios tu
+                WHERE tu.id_usuario = $1
+            )
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM participantes_do_evento pe
+            WHERE pe.id_evento = e.id_evento
+            AND pe.id_usuario = $1
+        )
+    `
+
+            valores = [idUsuario]
+
+        } else if (req.usuario.perfil === 'instrutor') {
             query = `
                 SELECT
                     e.id_evento,
@@ -116,35 +234,98 @@ router.post('/eventos', autenticarToken, async (req, res) => {
         });
     }
 
+
     try {
         const criado_por = req.usuario.id_usuario;
-        const comando = `INSERT INTO eventos(titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado) VALUES($1, $2, $3, $4 , $5, $6, $7, $8) RETURNING id_evento`
-        const valores = [titulo, tipo, inicio, fim, id_calendario, id_disciplina, criado_por, bloqueado];
-        const resultado = await BD.query(comando, valores)
-        console.log(comando, valores);
+
+        if (id_disciplina) {
+            const disciplina = await BD.query(
+                `SELECT id_instrutor FROM disciplinas WHERE id_disciplina = $1`,
+                [id_disciplina]
+            );
+
+            if (disciplina.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Disciplina não encontrada'
+                });
+            }
+
+            if (Number(disciplina.rows[0].id_instrutor) !== Number(criado_por)) {
+                return res.status(403).json({
+                    error: 'Você não pode criar eventos para disciplinas de outro instrutor'
+                });
+            }
+        }
+
+        const verificacao = await verificarDisponibilidadeEvento(
+            id_disciplina,
+            inicio,
+            fim,
+            criado_por
+        );
+
+        if (!verificacao.valido) {
+            return res.status(400).json({
+                error: verificacao.mensagem
+            });
+        }
+
+        const comando = `
+        INSERT INTO eventos(
+            titulo,
+            tipo,
+            inicio,
+            fim,
+            id_calendario,
+            id_disciplina,
+            criado_por,
+            bloqueado
+        )
+        VALUES($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id_evento
+    `;
+
+        const valores = [
+            titulo,
+            tipo,
+            inicio,
+            fim,
+            id_calendario,
+            id_disciplina,
+            criado_por,
+            bloqueado
+        ];
+
+        const resultado = await BD.query(comando, valores);
 
         return res.status(201).json({
-            "message": "Evento cadastrado com sucesso",
-            "id_evento": resultado.rows[0].id_evento
+            message: "Evento cadastrado com sucesso",
+            id_evento: resultado.rows[0].id_evento
         });
+
     } catch (error) {
-        let mensagem = 'Erro desconhecido'
+        let mensagem = 'Erro desconhecido';
 
         if (error.message.includes('eventos_id_calendario_fkey')) {
-            mensagem = 'Calendario não existe'
-            return res.status(404).json({ error: mensagem })
+            mensagem = 'Calendário não existe';
+            return res.status(404).json({ error: mensagem });
         }
+
         if (error.message.includes('eventos_id_disciplina_fkey')) {
-            mensagem = 'Disciplina não existe'
-            return res.status(404).json({ error: mensagem })
+            mensagem = 'Disciplina não existe';
+            return res.status(404).json({ error: mensagem });
         }
+
         if (error.message.includes('eventos_criado_por_fkey')) {
-            mensagem = 'Usuario não existe'
-            return res.status(404).json({ error: mensagem })
+            mensagem = 'Usuário não existe';
+            return res.status(404).json({ error: mensagem });
         }
+
         console.error('Erro ao cadastrar evento', error.message);
-        return res.status(500).json({ error: error.message })
+
+        return res.status(500).json({ error: error.message });
     }
+
 })
 
 // endpoint para atualizar um unico usuário

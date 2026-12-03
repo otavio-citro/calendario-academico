@@ -192,7 +192,10 @@ export default function Disciplina() {
             </div>
 
             {/* Conteúdo */}
-            <div className={`grid grid-cols-1 items-start gap-6 ${ ehInstrutor ? 'xl:grid-cols-5' : ' max-w-4xl' }`}>
+            <div className={`mx-auto grid w-full max-w-[1800px] grid-cols-1 items-start gap-6 ${ehInstrutor
+                    ? "xl:grid-cols-5"
+                    : "max-w-4xl"
+                }`}>
 
                 {/* Lista de disciplinas */}
                 <section className={ehInstrutor ? "xl:col-span-3" : "w-full"}>
@@ -286,148 +289,148 @@ export default function Disciplina() {
                 </section>
 
                 {/* Formulário */}
-               {ehInstrutor && ( 
-                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
-                    <div className="bg-[#0D1B34] p-5 text-white">
-                        <h2 className="text-lg font-bold">
-                            {disciplinaEditando ? "Editar disciplina" : "Nova disciplina"}
-                        </h2>
+                {ehInstrutor && (
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+                        <div className="bg-[#0D1B34] p-5 text-white">
+                            <h2 className="text-lg font-bold">
+                                {disciplinaEditando ? "Editar disciplina" : "Nova disciplina"}
+                            </h2>
 
-                        <p className="mt-1 text-sm text-slate-300">
-                            {disciplinaEditando
-                                ? "Altere as informações da disciplina."
-                                : "Preencha os dados para cadastrar."}
-                        </p>
-                    </div>
-
-                    <form onSubmit={adicionarDados} className="flex flex-col gap-4 p-5">
-
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Nome da disciplina
-                            </label>
-                            <input
-                                type="text"
-                                value={nome}
-                                onChange={(e) => setNome(e.target.value)}
-                                placeholder="Ex: Desenvolvimento Web"
-                                required
-                                className={classeInput}
-                            />
+                            <p className="mt-1 text-sm text-slate-300">
+                                {disciplinaEditando
+                                    ? "Altere as informações da disciplina."
+                                    : "Preencha os dados para cadastrar."}
+                            </p>
                         </div>
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Carga horária
-                            </label>
-                            <input
-                                type="number"
-                                min="1"
-                                value={cargaHoraria}
-                                onChange={(e) => setCargaHoraria(e.target.value)}
-                                placeholder="Ex: 80"
-                                required
-                                className={classeInput}
-                            />
-                        </div>
+                        <form onSubmit={adicionarDados} className="flex flex-col gap-4 p-5">
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Data inicial
-                            </label>
-                            <input
-                                type="date"
-                                value={dataInicio}
-                                onChange={(e) => setDataInicio(e.target.value)}
-                                required
-                                className={classeInput}
-                            />
-                        </div>
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Nome da disciplina
+                                </label>
+                                <input
+                                    type="text"
+                                    value={nome}
+                                    onChange={(e) => setNome(e.target.value)}
+                                    placeholder="Ex: Desenvolvimento Web"
+                                    required
+                                    className={classeInput}
+                                />
+                            </div>
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Data final
-                            </label>
-                            <input
-                                type="date"
-                                min={dataInicio || undefined}
-                                value={dataFim}
-                                onChange={(e) => setDataFim(e.target.value)}
-                                required
-                                className={classeInput}
-                            />
-                        </div>
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Carga horária
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={cargaHoraria}
+                                    onChange={(e) => setCargaHoraria(e.target.value)}
+                                    placeholder="Ex: 80"
+                                    required
+                                    className={classeInput}
+                                />
+                            </div>
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Turma
-                            </label>
-                            <select
-                                value={idTurma}
-                                onChange={(e) => setIdTurma(e.target.value)}
-                                required
-                                className={classeInput}
-                            >
-                                <option value="">Selecione uma turma</option>
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Data inicial
+                                </label>
+                                <input
+                                    type="date"
+                                    value={dataInicio}
+                                    onChange={(e) => setDataInicio(e.target.value)}
+                                    required
+                                    className={classeInput}
+                                />
+                            </div>
 
-                                {turmas.map((turma) => (
-                                    <option
-                                        key={turma.id_turma}
-                                        value={turma.id_turma}
-                                    >
-                                        {turma.nome}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Data final
+                                </label>
+                                <input
+                                    type="date"
+                                    min={dataInicio || undefined}
+                                    value={dataFim}
+                                    onChange={(e) => setDataFim(e.target.value)}
+                                    required
+                                    className={classeInput}
+                                />
+                            </div>
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                                Instrutor responsável
-                            </label>
-                            <select
-                                value={idInstrutor}
-                                onChange={(e) => setIdInstrutor(e.target.value)}
-                                required
-                                className={classeInput}
-                            >
-                                <option value="">Selecione um instrutor</option>
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Turma
+                                </label>
+                                <select
+                                    value={idTurma}
+                                    onChange={(e) => setIdTurma(e.target.value)}
+                                    required
+                                    className={classeInput}
+                                >
+                                    <option value="">Selecione uma turma</option>
 
-                                {usuarios
-                                    .filter((usuario) => usuario.perfil === "instrutor")
-                                    .map((usuario) => (
+                                    {turmas.map((turma) => (
                                         <option
-                                            key={usuario.id_usuario}
-                                            value={usuario.id_usuario}
+                                            key={turma.id_turma}
+                                            value={turma.id_turma}
                                         >
-                                            {usuario.nome}
+                                            {turma.nome}
                                         </option>
                                     ))}
-                            </select>
-                        </div>
+                                </select>
+                            </div>
 
-                        <div className="mt-2 flex flex-col gap-2">
-                            <button
-                                type="submit"
-                                className="w-full rounded-lg bg-[#0D1B34] px-4 py-3 text-sm font-bold text-white transition hover:bg-cyan-800"
-                            >
-                                {disciplinaEditando
-                                    ? "Salvar alterações"
-                                    : "+ Cadastrar disciplina"}
-                            </button>
-
-                            {disciplinaEditando && (
-                                <button
-                                    type="button"
-                                    onClick={limparFormulario}
-                                    className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    Instrutor responsável
+                                </label>
+                                <select
+                                    value={idInstrutor}
+                                    onChange={(e) => setIdInstrutor(e.target.value)}
+                                    required
+                                    className={classeInput}
                                 >
-                                    Cancelar edição
+                                    <option value="">Selecione um instrutor</option>
+
+                                    {usuarios
+                                        .filter((usuario) => usuario.perfil === "instrutor")
+                                        .map((usuario) => (
+                                            <option
+                                                key={usuario.id_usuario}
+                                                value={usuario.id_usuario}
+                                            >
+                                                {usuario.nome}
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+
+                            <div className="mt-2 flex flex-col gap-2">
+                                <button
+                                    type="submit"
+                                    className="w-full rounded-lg bg-[#0D1B34] px-4 py-3 text-sm font-bold text-white transition hover:bg-cyan-800"
+                                >
+                                    {disciplinaEditando
+                                        ? "Salvar alterações"
+                                        : "+ Cadastrar disciplina"}
                                 </button>
-                            )}
-                        </div>
-                    </form>
-                </section>
+
+                                {disciplinaEditando && (
+                                    <button
+                                        type="button"
+                                        onClick={limparFormulario}
+                                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                                    >
+                                        Cancelar edição
+                                    </button>
+                                )}
+                            </div>
+                        </form>
+                    </section>
                 )}
             </div>
         </div>

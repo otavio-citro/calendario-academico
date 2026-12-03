@@ -227,6 +227,37 @@ const documentacao = {
             example: 1
           }
         }
+      },
+
+      Disponibilidade: {
+        type: "object",
+        properties: {
+          id_disponibilidade: {
+            type: "integer",
+            example: 1
+          },
+          id_instrutor: {
+            type: "integer",
+            example: 2
+          },
+          dia_semana: {
+            type: "string",
+            enum: ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"],
+            example: "segunda"
+          },
+          horario_inicio: {
+            type: "string",
+            example: "08:00"
+          },
+          horario_fim: {
+            type: "string",
+            example: "12:00"
+          },
+          ativo: {
+            type: "boolean",
+            example: true
+          }
+        }
       }
 
     }
@@ -268,7 +299,11 @@ const documentacao = {
     {
       name: "Turmas Usuários",
       description: "Relacionamento entre usuários e turmas"
-    }
+    },
+    {
+      name: "Disponibilidade",
+      description: "Gerenciamento da disponibilidade dos instrutores"
+    },
   ],
 
   paths: {
@@ -1090,7 +1125,7 @@ const documentacao = {
           200: {
             description: "Vínculo atualizado com sucesso",
             content: {
-              "application/json":{
+              "application/json": {
                 example: "usuario da turma foi atualizado!"
               }
             }
@@ -1110,8 +1145,8 @@ const documentacao = {
           404: {
             description: "Vínculo não encontrado",
             content: {
-              "application/json":{
-                example:{
+              "application/json": {
+                example: {
                   message: "usuário da turma não encontrado"
                 }
               }
@@ -1174,8 +1209,8 @@ const documentacao = {
           404: {
             description: "Vínculo não encontrado",
             content: {
-              "application/json":{
-                example:{
+              "application/json": {
+                example: {
                   message: "usuário da turma não encontrado"
                 }
               }
@@ -1290,7 +1325,7 @@ const documentacao = {
             }
           },
 
-         400: {
+          400: {
             description: "Dados inválidos",
             content: {
               "application/json": {
@@ -1420,8 +1455,8 @@ const documentacao = {
           404: {
             description: "Disciplina não encontrada",
             content: {
-              "application/json":{
-                example:{
+              "application/json": {
+                example: {
                   message: "Disciplina não encontrada"
                 }
               }
@@ -1483,7 +1518,7 @@ const documentacao = {
           404: {
             description: "Disciplina não encontrada",
             content: {
-              "application/json":{
+              "application/json": {
                 example: {
                   message: "Disciplina não encontrada"
                 }
@@ -2016,7 +2051,7 @@ const documentacao = {
           200: {
             description: "Evento atualizado com sucesso",
             content: {
-              "application/json":{
+              "application/json": {
                 example: "evento atualizado"
               }
             }
@@ -2079,7 +2114,7 @@ const documentacao = {
           200: {
             description: "Evento removido com sucesso",
             content: {
-              "apllication/json":{
+              "apllication/json": {
                 example: "Evento removido"
               }
             }
@@ -2113,6 +2148,212 @@ const documentacao = {
         }
       }
     },
+
+    "/disponibilidade": {
+      get: {
+        tags: ["Disponibilidade"],
+        summary: "Listar disponibilidades",
+        description: "Lista os horários disponíveis dos instrutores.",
+
+        security: [
+          {
+            bearerAuth: []
+          }
+        ],
+
+        responses: {
+          200: {
+            description: "Lista de disponibilidades",
+            content: {
+              "application/json": {
+                example: [
+                  {
+                    id_disponibilidade: 1,
+                    id_instrutor: 2,
+                    nome_instrutor: "João Silva",
+                    dia_semana: "segunda",
+                    horario_inicio: "08:00",
+                    horario_fim: "12:00",
+                    ativo: true
+                  }
+                ]
+              }
+            }
+          },
+          401: {
+            description: "Não autorizado"
+          },
+          500: {
+            description: "Erro interno do servidor"
+          }
+        }
+      },
+
+      post: {
+        tags: ["Disponibilidade"],
+        summary: "Cadastrar disponibilidade",
+        description: "Cadastra um horário para o instrutor autenticado.",
+
+        security: [
+          {
+            bearerAuth: []
+          }
+        ],
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Disponibilidade"
+              },
+              example: {
+                dia_semana: "segunda",
+                horario_inicio: "08:00",
+                horario_fim: "12:00"
+              }
+            }
+          }
+        },
+
+        responses: {
+          201: {
+            description: "Disponibilidade cadastrada",
+            content: {
+              "application/json": {
+                example: {
+                  message: "Disponibilidade cadastrada com sucesso",
+                  id_disponibilidade: 1
+                }
+              }
+            }
+          },
+          400: {
+            description: "Dados inválidos"
+          },
+          401: {
+            description: "Não autorizado"
+          },
+          403: {
+            description: "Apenas instrutores podem cadastrar"
+          },
+          500: {
+            description: "Erro interno do servidor"
+          }
+        }
+      }
+    },
+
+    "/disponibilidade/{id_disponibilidade}": {
+      put: {
+        tags: ["Disponibilidade"],
+        summary: "Atualizar disponibilidade",
+        description: "Atualiza um horário do instrutor autenticado.",
+
+        security: [
+          {
+            bearerAuth: []
+          }
+        ],
+
+        parameters: [
+          {
+            name: "id_disponibilidade",
+            in: "path",
+            required: true,
+            schema: {
+              type: "integer"
+            },
+            example: 1
+          }
+        ],
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              example: {
+                dia_semana: "segunda",
+                horario_inicio: "08:00",
+                horario_fim: "13:00",
+                ativo: true
+              }
+            }
+          }
+        },
+
+        responses: {
+          200: {
+            description: "Disponibilidade atualizada"
+          },
+          400: {
+            description: "Dados inválidos"
+          },
+          401: {
+            description: "Não autorizado"
+          },
+          403: {
+            description: "Apenas instrutores podem atualizar"
+          },
+          404: {
+            description: "Disponibilidade não encontrada"
+          },
+          500: {
+            description: "Erro interno do servidor"
+          }
+        }
+      },
+
+      delete: {
+        tags: ["Disponibilidade"],
+        summary: "Excluir disponibilidade",
+        description: "Exclui um horário do instrutor autenticado.",
+
+        security: [
+          {
+            bearerAuth: []
+          }
+        ],
+
+        parameters: [
+          {
+            name: "id_disponibilidade",
+            in: "path",
+            required: true,
+            schema: {
+              type: "integer"
+            },
+            example: 1
+          }
+        ],
+
+        responses: {
+          200: {
+            description: "Disponibilidade excluída",
+            content: {
+              "application/json": {
+                example: {
+                  message: "Disponibilidade excluída com sucesso"
+                }
+              }
+            }
+          },
+          401: {
+            description: "Não autorizado"
+          },
+          403: {
+            description: "Apenas instrutores podem excluir"
+          },
+          404: {
+            description: "Disponibilidade não encontrada"
+          },
+          500: {
+            description: "Erro interno do servidor"
+          }
+        }
+      }
+    },
+
     "/participantes": {
 
       get: {
@@ -2287,7 +2528,7 @@ const documentacao = {
             description: "Participante atualizado com sucesso",
             content: {
               "application/json": {
-                example:  "Participante atualizado"
+                example: "Participante atualizado"
               }
             }
           },
@@ -2305,7 +2546,7 @@ const documentacao = {
 
           404: {
             description: "Participante não encontrado",
-            content:{
+            content: {
               "application/json": {
                 example: {
                   message: "Participante não encontrado"
@@ -2350,7 +2591,7 @@ const documentacao = {
             description: "Participante removido com sucesso",
             content: {
               "application/json": {
-                example : "Participante removido"
+                example: "Participante removido"
               }
             }
           },
@@ -2368,7 +2609,7 @@ const documentacao = {
 
           404: {
             description: "Participante não encontrado",
-            content:{
+            content: {
               "application/json": {
                 example: {
                   message: "Participante não encontrado"

@@ -21,6 +21,17 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
     const [usuarios, setUsuarios] = useState([])
     const [usuariosSelecionados, setUsuariosSelecionados] = useState([])
 
+    const usuarioLogado = JSON.parse(
+        localStorage.getItem("UsuarioLogado") || "{}"
+    )
+
+    const idInstrutorLogado = Number(usuarioLogado?.usuario?.id)
+
+    const disciplinasDoInstrutor = disciplinas.filter(
+        (disciplina) =>
+            Number(disciplina.id_instrutor) === idInstrutorLogado
+    )
+
     const participantesDoEvento = participantes.filter(
         (p) => Number(p.id_evento) === Number(evento?.id_evento)
     )
@@ -638,7 +649,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                                 </select>
 
-                                
+
 
 
 
@@ -652,7 +663,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                         </div>
 
 
-                        {/* OBSERVAÇÕES */}
+                        {/* OBSERVAÇÕES
                         <div className="mt-5">
 
                             <label className="block text-xs font-bold text-gray-400 mb-2">
@@ -665,7 +676,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
                                 className="w-full bg-[#171717] rounded-lg px-4 py-3 text-sm resize-none outline-none"
                             />
 
-                        </div>
+                        </div> */}
 
 
                         {/* CONFIGURAÇÕES */}
@@ -792,7 +803,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                         <div className="space-y-2">
 
-                            {disciplinas.length === 0 ? (
+                            {disciplinasDoInstrutor.length === 0 ? (
 
                                 <p className="text-xs text-gray-500">
                                     Nenhuma disciplina encontrada.
@@ -800,7 +811,7 @@ export default function FormularioEvento({ dia, horario, calendario, atualizarEv
 
                             ) : (
 
-                                disciplinas.map((disciplina) => (
+                                disciplinasDoInstrutor.map((disciplina) => (
 
                                     <button
                                         key={disciplina.id_disciplina}
